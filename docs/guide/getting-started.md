@@ -35,8 +35,8 @@ export default defineUserConfig({
 ## Commands
 
 ```bash
-npm run docs:dev     # start the dev server
-npm run docs:build   # production build
+npm run docs:dev     # build the theme, then start the dev server
+npm run docs:build   # build the theme, then the production site
 ```
 
 ## Directory layout
