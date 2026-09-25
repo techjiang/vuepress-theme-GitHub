@@ -200,6 +200,33 @@ prints `success` can still have generated a page nobody links to, and a page tha
 links correctly can still throw on the client. See
 [Testing](./docs/guide/testing.md).
 
+## Deployment
+
+The site is a regular VuePress site: build the theme first, then the site, and
+publish `docs/.vuepress/dist`.
+
+```bash
+npm ci
+npm run build && npm run docs:build
+# output: docs/.vuepress/dist
+```
+
+`npm run build` is required before `npm run docs:build`, because the docs import
+the theme from the generated `lib/` directory. Hosts that only run
+`vuepress build docs` will fail on the missing theme.
+
+Use Node 20 or newer — VuePress `2.0.0-rc.31` needs at least Node 18, and some
+hosts default to an older runtime.
+
+> Deploy the branch that contains the theme. This repository's `main` branch
+> holds only a bootstrap commit, so a deploy that targets `main` fails on the
+> missing `package.json`. If the host reports `CNB not authorized`, the host has
+> no read access to the repository — connect it with a token or make the
+> repository public.
+
+Per-host settings and the common static build failures are covered in
+[Deployment](./docs/guide/deployment.md).
+
 ## Localization
 
 `docs/` and `test/i18n/` are both single-locale sites, but the theme is not. A

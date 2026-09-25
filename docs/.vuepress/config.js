@@ -48,6 +48,7 @@ export default defineUserConfig({
             '/guide/blog.md',
             '/guide/search.md',
             '/guide/i18n.md',
+            '/guide/deployment.md',
           ],
         },
         {
