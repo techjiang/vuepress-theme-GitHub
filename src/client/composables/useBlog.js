@@ -1,0 +1,188 @@
+import { useRoute, useRouteLocale } from 'vuepress/client'
+import { slugifyCore } from '../../node/utils/slugify.js'
+import { localeOf } from '../utils/localeOf.js'
+import { computed } from 'vue'
+import { useThemeLocaleData } from './useThemeLocaleData.js'
+
+const fallback = { enabled: false, posts: [], tagsPath: '/blog/tags/', localePaths: ['/'] }
+
+/** Blog data injected by the theme on the Node side. */
+export const useBlogData = () => {
+  const data = typeof __GITHUB_BLOG__ === 'undefined' ? fallback : __GITHUB_BLOG__
+
+  return computed(() => ({
+    ...data,
+    postsPath: withSlash(data.postsPath, '/blog/'),
+    tagsPath: withSlash(data.tagsPath, '/blog/tags/'),
+    archivesPath: withSlash(data.archivesPath, '/blog/archives/'),
+  }))
+}
+
+/**
+ * Route of the current locale's blog, normalised to a trailing slash.
+ *
+ * The injected payload only carries the root locale's routes, but a locale is
+ * free to move its blog (`/zh/blog/`). The theme locale options are the source
+ * of truth; the payload is the fallback for a locale that does not set them.
+ */
+export const useBlogPaths = () => {
+  const themeLocale = useThemeLocaleData()
+  const blogData = useBlogData()
+
+  return computed(() => {
+    const blog = themeLocale.value.blog ?? {}
+
+    return {
+      postsPath: withSlash(blog.postsPath, blogData.value.postsPath),
+      tagsPath: withSlash(blog.tagsPath, blogData.value.tagsPath),
+      archivesPath: withSlash(blog.archivesPath, blogData.value.archivesPath),
+    }
+  })
+}
+
+const withSlash = (value, fallback) => `${String(value ?? fallback).replace(/\/$/u, '')}/`
+
+/**
+ * Posts of the current locale, newest first.
+ *
+ * Sorting matches the Node side exactly: sticky first, then date descending,
+ * with the path as the last tiebreaker so two posts can never swap places
+ * between the server render and the client one.
+ */
+export const usePosts = () => {
+  const blogData = useBlogData()
+  const localePath = useRouteLocale()
+
+  return computed(() =>
+    blogData.value.posts
+      // The payload carries every locale's posts, so each locale filter keeps
+      // only its own. Shortest locale wins for the root, longest for a nested
+      // locale — the same rule VuePress uses to resolve a page's locale.
+      .filter((post) => localeOf(post.path, blogData.value.localePaths) === (localePath.value || '/'))
+      .sort(
+        (a, b) =>
+          (b.sticky ?? 0) - (a.sticky ?? 0) ||
+          (b.date ?? 0) - (a.date ?? 0) ||
+          a.path.localeCompare(b.path),
+      ),
+  )
+}
+
+/** Tag of the current route, as written in the post frontmatter. */
+export const useCurrentTag = () => {
+  const route = useRoute()
+  const tags = useTags()
+
+  return computed(() => {
+    const raw = route.path.replace(/\/$/u, '').split('/').pop() ?? ''
+    let slug = raw
+    try {
+      slug = decodeURIComponent(raw)
+    } catch {
+      // `decodeURIComponent` throws on a hand written `%`; fall back to the raw
+      // segment instead of taking the whole page down.
+    }
+
+    // Prefer the tag as written in the post frontmatter, so the heading keeps
+    // its casing and spacing instead of the URL slug.
+    return (
+      tags.value.find(({ name }) => slugifyTag(name) === raw || slugifyTag(name) === slug)?.name ??
+      slug.replace(/-/gu, ' ')
+    )
+  })
+}
+
+/** Posts carrying the tag of the current route. */
+export const useTagPosts = (tag = useCurrentTag()) => {
+  const posts = usePosts()
+
+  return computed(() => posts.value.filter((post) => post.tags.includes(tag.value)))
+}
+
+/** All tags with their post count, sorted by count then name. */
+export const useTags = () => {
+  const posts = usePosts()
+
+  return computed(() => {
+    const map = new Map()
+
+    for (const post of posts.value) {
+      for (const tag of post.tags) {
+        const key = tag.toLowerCase()
+        const entry = map.get(key)
+        if (entry) entry.count += 1
+        else map.set(key, { name: tag, count: 1 })
+      }
+    }
+
+    return [...map.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    )
+  })
+}
+
+/** Posts grouped by year → month, newest first. */
+export const useArchives = () => {
+  const posts = usePosts()
+
+  return computed(() => {
+    const years = new Map()
+
+    for (const post of posts.value) {
+      // A timestamp of 0 means the post has no usable date; it belongs in the
+      // listing but not in an archive that would be headed `1970`.
+      if (!post.date) continue
+
+      const date = new Date(post.date)
+      const year = date.getFullYear()
+      const month = date.getMonth()
+
+      if (!years.has(year)) years.set(year, new Map())
+      const months = years.get(year)
+      if (!months.has(month)) months.set(month, [])
+      months.get(month).push(post)
+    }
+
+    return [...years.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, months]) => ({
+        year,
+        count: [...months.values()].reduce((total, list) => total + list.length, 0),
+        months: [...months.entries()]
+          .sort((a, b) => b[0] - a[0])
+          .map(([month, posts]) => ({ month, posts })),
+      }))
+  })
+}
+
+/**
+ * Slug used in tag archive URLs.
+ *
+ * Shares its implementation with the Node side (`node/utils/slugify.js`) so the
+ * generated tag folders and the links pointing at them always agree — the slug
+ * is deliberately ASCII only, since VuePress rewrites any other character when
+ * it resolves the page path and the link would 404.
+ */
+export const slugifyTag = slugifyCore
+
+/** Locale aware date formatting, with a stable fallback for old runtimes. */
+export const formatPostDate = (timestamp, lang) => {
+  if (!timestamp) return ''
+  const date = new Date(timestamp)
+
+  try {
+    return new Intl.DateTimeFormat(lang || 'en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(date)
+  } catch {
+    return date.toISOString().slice(0, 10)
+  }
+}
+
+/** Locale level blog options, merged with the root defaults by the theme data plugin. */
+export const useBlogLocaleData = () => {
+  const themeLocale = useThemeLocaleData()
+  return computed(() => themeLocale.value.blog ?? {})
+}

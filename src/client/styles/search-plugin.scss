@@ -1,0 +1,371 @@
+// Fork of the slimsearch plugin stylesheet, rewritten against the GitHub token
+// names. Copied class-for-class from the plugin so the markup it renders keeps
+// working; the plugin's own stylesheet must be disabled by the consumer site so
+// the two do not disagree (see README "Local search").
+.slimsearch-button {
+  box-sizing: content-box;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin: 0 4px 0 8px;
+  padding: 0 10px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 6px;
+  background-color: var(--github-canvas-subtle);
+  color: var(--github-fg-muted);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--github-transition), color var(--github-transition);
+}
+
+.slimsearch-button:hover {
+  background-color: var(--github-canvas-default);
+  color: var(--github-fg-default);
+}
+
+.slimsearch-button .search-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.slimsearch-placeholder {
+  margin-inline: 6px;
+  font-size: 14px;
+}
+
+.slimsearch-key-hints {
+  font-size: 11px;
+}
+
+.slimsearch-key {
+  display: inline-block;
+  min-width: 1em;
+  margin-inline: 2px;
+  padding: 2px 4px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 4px;
+  line-height: 1;
+}
+
+@media (max-width: 959px) {
+  .slimsearch-placeholder,
+  .slimsearch-key-hints {
+    display: none;
+  }
+}
+
+@keyframes github-search-fade-in {
+  from {
+    opacity: 0.2;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.slimsearch-modal-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  cursor: default;
+}
+
+.slimsearch-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 201;
+  background-color: rgba(31, 35, 40, 0.45);
+  backdrop-filter: blur(10px);
+  animation: 0.25s github-search-fade-in;
+}
+
+.slimsearch-modal {
+  position: absolute;
+  z-index: 202;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 6rem);
+  max-width: 50em;
+  border: 1px solid var(--github-border-default);
+  border-radius: 12px;
+  background-color: var(--github-canvas-overlay);
+  box-shadow: var(--github-shadow-large);
+}
+
+.slimsearch-box {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  margin: 16px;
+}
+
+.slimsearch-box form {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+
+.slimsearch-box label {
+  position: absolute;
+  top: calc(50% - 12px);
+  inset-inline-start: 8px;
+  color: var(--github-fg-muted);
+}
+
+.slimsearch-box label .search-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.slimsearch-input {
+  flex: 1;
+  width: 0;
+  margin: 0;
+  padding: 6px 32px 6px 40px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 8px;
+  outline: none;
+  background-color: var(--github-canvas-default);
+  color: var(--github-fg-default);
+  font-size: 18px;
+  line-height: 2;
+  appearance: none;
+}
+
+.slimsearch-input:focus {
+  border-color: var(--github-accent-emphasis);
+  box-shadow: 0 0 0 3px var(--github-accent-subtle);
+}
+
+.slimsearch-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.slimsearch-clear-button {
+  position: absolute;
+  top: calc(50% - 10px);
+  inset-inline-end: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--github-fg-muted);
+  cursor: pointer;
+}
+
+.slimsearch-close-button {
+  display: none;
+  margin-inline: 8px -8px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--github-fg-muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.slimsearch-suggestions {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 20;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--github-border-default);
+  border-radius: 8px;
+  background-color: var(--github-canvas-overlay);
+  box-shadow: var(--github-shadow-large);
+  line-height: 1.5;
+  list-style: none;
+  overflow: visible auto;
+}
+
+.slimsearch-suggestion {
+  padding: 4px 16px;
+  border-top: 1px solid var(--github-border-muted);
+  cursor: pointer;
+}
+
+.slimsearch-suggestion:first-child {
+  border-top: none;
+}
+
+.slimsearch-suggestion.active,
+.slimsearch-suggestion:hover {
+  background-color: var(--github-canvas-subtle);
+}
+
+.slimsearch-auto-complete {
+  display: none;
+  float: right;
+  margin: 0 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.slimsearch-suggestion.active .slimsearch-auto-complete {
+  display: block;
+}
+
+.slimsearch-result-wrapper {
+  position: relative;
+  z-index: 0;
+  flex-grow: 1;
+  min-height: 40vh;
+  max-height: calc(80vh - 10rem);
+  padding: 0 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.slimsearch-result-wrapper.loading,
+.slimsearch-result-wrapper.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.slimsearch-records {
+  margin: 0;
+  padding: 0;
+}
+
+.slimsearch-record {
+  display: block;
+}
+
+li.slimsearch-record {
+  list-style: none;
+}
+
+.slimsearch-record-title {
+  position: sticky;
+  top: -2px;
+  z-index: 10;
+  margin: 0 -8px 4px;
+  padding: 4px 8px;
+  background-color: var(--github-canvas-overlay);
+  color: var(--github-fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 2;
+  text-indent: 4px;
+  text-transform: uppercase;
+}
+
+.slimsearch-record-contents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slimsearch-record-matches {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: var(--github-canvas-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.slimsearch-record-matches.active,
+.slimsearch-record-matches:hover {
+  background-color: var(--github-accent-subtle);
+}
+
+.slimsearch-record-matches a {
+  color: inherit;
+}
+
+.slimsearch-record-content-header,
+.slimsearch-record-content {
+  font-size: 13px;
+}
+
+.slimsearch-record-content-header {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.slimsearch-record-type {
+  display: inline-flex;
+  color: var(--github-fg-muted);
+}
+
+.slimsearch-record-type .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.slimsearch-record-matches mark {
+  border-radius: 4px;
+  background-color: var(--github-attention-subtle);
+  color: inherit;
+}
+
+.slimsearch-remove-icon {
+  float: right;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--github-fg-muted);
+  cursor: pointer;
+}
+
+.slimsearch-hints {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--github-border-muted);
+  line-height: 1;
+}
+
+.slimsearch-hint {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 8px;
+}
+
+.slimsearch-hint kbd {
+  margin: 0 8px;
+  padding: 2px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 4px;
+}
+
+.slimsearch-hint svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 719px) {
+  .slimsearch-modal {
+    inset: 0;
+    width: 100%;
+    max-width: unset;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .slimsearch-close-button {
+    display: block;
+  }
+
+  .slimsearch-result-wrapper {
+    min-height: unset;
+    max-height: unset;
+  }
+}

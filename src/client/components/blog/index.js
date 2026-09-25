@@ -1,0 +1,18 @@
+/**
+ * Blog building blocks.
+ *
+ * Kept out of `components/index.js` on purpose: everything in that module is
+ * registered as a *global* component (see `client/config.js`), and these are
+ * meant to be imported by a page that wants to render a listing of its own.
+ * Making them global would also put the blog layouts — `GithubPostListLayout`
+ * and friends — into every page's scope, shadowing a user component that
+ * happens to share a name.
+ *
+ * The blog *views* are still selected through `blogView` frontmatter; this
+ * module is for composing a page by hand.
+ */
+export { default as GithubListItemLayout } from './GithubListItemLayout.vue'
+export { default as GithubPagination } from './GithubPagination.vue'
+export { default as GithubPostItem } from './GithubPostItem.vue'
+export { default as GithubPostList } from './GithubPostList.vue'
+export { default as GithubTag } from './GithubTag.vue'

@@ -61,7 +61,9 @@ scripts/                          build, clean, lint-adjacent and the three test
 npm install vuepress@2.0.0-rc.31 vuepress-theme-github
 ```
 
-> `vuepress` is a peer dependency. The theme is tested against `2.0.0-rc.31`.
+> `vuepress` is a peer dependency. The theme is tested against `2.0.0-rc.31`,
+> which itself requires **Node.js >= 22.18.0** — the same floor as the theme's
+> own `engines` field, so pin your build image to Node 22 (or newer).
 
 ## Usage
 
@@ -188,8 +190,8 @@ npm test             # unit tests for the pure helpers
 npm run test:build   # builds the fixture site and asserts the generated output
 npm run test:browser # drives the built fixture in Chromium
 npm run test:all     # all four, in order
-npm run docs:dev     # run the documentation site locally
-npm run docs:build   # build the documentation site
+npm run docs:dev     # build the theme, then serve the documentation site
+npm run docs:build   # build the theme, then build the documentation site
 ```
 
 `npm run test:browser` needs `npx playwright install chromium` once. Lint, unit
@@ -202,21 +204,24 @@ links correctly can still throw on the client. See
 
 ## Deployment
 
-The site is a regular VuePress site: build the theme first, then the site, and
-publish `docs/.vuepress/dist`.
+The site is a regular VuePress site: build the theme, then the site, and publish
+`docs/.vuepress/dist`.
 
 ```bash
 npm ci
-npm run build && npm run docs:build
+npm run docs:build
 # output: docs/.vuepress/dist
 ```
 
-`npm run build` is required before `npm run docs:build`, because the docs import
-the theme from the generated `lib/` directory. Hosts that only run
-`vuepress build docs` will fail on the missing theme.
+`docs:build` builds the theme into `lib/` before it builds the site, because the
+docs import the theme from that generated directory. A host whose build command
+is a bare `vuepress build docs` fails on the missing theme with
+`Could not resolve '../../lib/node/index.js'` — point it at `npm run docs:build`,
+or prefix it with `npm run build`.
 
-Use Node 20 or newer — VuePress `2.0.0-rc.31` needs at least Node 18, and some
-hosts default to an older runtime.
+Use Node 22.18 or newer. That is the floor VuePress `2.0.0-rc.31` declares, and
+the transitive tree (Vite 8, `@vueuse/core`) raises it well above Node 18. Older
+runtimes fail inside `npm install` before the theme is built.
 
 > Deploy the branch that contains the theme. This repository's `main` branch
 > holds only a bootstrap commit, so a deploy that targets `main` fails on the
@@ -258,8 +263,9 @@ See [Locales](./docs/guide/i18n.md) for the full guide and the string table.
 - The theme source lives in `src/`; `npm run build` copies it to `lib/`, which is
   what gets published. There is no compilation step, because the sources are
   plain ESM and `.vue` files that VuePress compiles at site build time.
-- `docs/` is a working VuePress site that consumes the theme from `lib/`, so run
-  `npm run build` before `npm run docs:dev`.
+- `docs/` is a working VuePress site that consumes the theme from `lib/`. Both
+  `docs:dev` and `docs:build` run `node scripts/build.mjs` first, so the two
+  never see a stale or missing theme.
 - The markdown renderer nests heading text *inside* `.header-anchor`, so the
   table of contents must not ignore that selector when reading titles.
 - Blog pages are generated in the `onInitialized` hook and pushed into

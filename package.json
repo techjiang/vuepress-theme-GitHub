@@ -1,0 +1,85 @@
+{
+  "name": "vuepress-theme-github",
+  "version": "1.0.0",
+  "description": "A standalone GitHub-style theme for VuePress 2 — docs, blog and components built on GitHub Primer.",
+  "keywords": [
+    "vuepress",
+    "vuepress-theme",
+    "theme",
+    "github",
+    "blog",
+    "documentation"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./lib/node/index.js",
+    "./client": "./lib/client/index.js",
+    "./node": "./lib/node/index.js",
+    "./components/*": "./lib/client/components/*",
+    "./layouts/*": "./lib/client/layouts/*",
+    "./composables/*": "./lib/client/composables/*",
+    "./styles/*": "./lib/client/styles/*",
+    "./templates/*": "./templates/*",
+    "./package.json": "./package.json"
+  },
+  "main": "./lib/node/index.js",
+  "types": "./lib/node/index.d.ts",
+  "files": [
+    "lib",
+    "templates"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "clean": "node scripts/clean.mjs",
+    "test": "node scripts/test.mjs",
+    "test:build": "npm run build && node scripts/test-build.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:all": "npm run lint && npm run test && npm run test:build && npm run test:browser",
+    "lint": "eslint .",
+    "docs:dev": "node scripts/build.mjs && vuepress dev docs",
+    "docs:build": "node scripts/build.mjs && vuepress build docs",
+    "prepublishOnly": "npm run clean && npm run build"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.43",
+    "vuepress": "2.0.0-rc.31"
+  },
+  "devDependencies": {
+    "@vuepress/bundler-vite": "2.0.0-rc.31",
+    "eslint": "9.39.5",
+    "eslint-plugin-vue": "10.11.1",
+    "globals": "15.15.0",
+    "playwright": "1.56.1",
+    "sass": "1.77.8",
+    "vue-eslint-parser": "10.4.1",
+    "vuepress": "2.0.0-rc.31"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@vuepress/plugin-active-header-links": "2.0.0-rc.135",
+    "@vuepress/plugin-auto-frontmatter": "2.0.0-rc.134",
+    "@vuepress/plugin-back-to-top": "2.0.0-rc.135",
+    "@vuepress/plugin-catalog": "2.0.0-rc.134",
+    "@vuepress/plugin-copy-code": "2.0.0-rc.135",
+    "@vuepress/plugin-feed": "2.0.0-rc.134",
+    "@vuepress/plugin-git": "2.0.0-rc.135",
+    "@vuepress/plugin-links-check": "2.0.0-rc.135",
+    "@vuepress/plugin-medium-zoom": "2.0.0-rc.135",
+    "@vuepress/plugin-nprogress": "2.0.0-rc.135",
+    "@vuepress/plugin-prismjs": "2.0.0-rc.135",
+    "@vuepress/plugin-seo": "2.0.0-rc.135",
+    "@vuepress/plugin-shiki": "2.0.0-rc.135",
+    "@vuepress/plugin-sitemap": "2.0.0-rc.135",
+    "@vuepress/plugin-slimsearch": "2.0.0-rc.134",
+    "@vuepress/plugin-theme-data": "2.0.0-rc.135",
+    "@vueuse/core": "14.4.0",
+    "sass": "1.77.8",
+    "vue": "^3.5.43"
+  }
+}

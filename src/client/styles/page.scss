@@ -1,0 +1,144 @@
+.github-page-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--github-border-muted);
+}
+
+.github-page-nav-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 48%;
+  padding: 12px 16px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 8px;
+  color: var(--github-fg-default);
+
+  &:hover {
+    border-color: var(--github-accent-emphasis);
+    text-decoration: none;
+  }
+
+  &.next {
+    margin-left: auto;
+    text-align: right;
+  }
+}
+
+.github-page-nav-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--github-fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.github-page-nav-link.next .github-page-nav-hint {
+  justify-content: flex-end;
+}
+
+.github-page-nav-title {
+  color: var(--github-accent-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.github-page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--github-border-muted);
+  color: var(--github-fg-muted);
+  font-size: 12px;
+}
+
+.github-page-meta-left,
+.github-page-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.github-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--github-fg-muted);
+
+  &:hover {
+    color: var(--github-accent-fg);
+    text-decoration: none;
+  }
+}
+
+.github-contributors {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.github-contributor-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--github-border-default);
+}
+
+.github-not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 16px;
+  text-align: center;
+}
+
+.github-not-found-code {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 120px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--github-accent-fg);
+  letter-spacing: -4px;
+}
+
+.github-not-found-digit {
+  display: inline-block;
+  animation: github-not-found-pop 0.5s ease both;
+}
+
+@keyframes github-not-found-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.github-not-found-message {
+  margin: 16px 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.github-not-found-detail {
+  margin: 0;
+  color: var(--github-fg-muted);
+}

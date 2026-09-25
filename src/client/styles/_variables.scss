@@ -1,0 +1,69 @@
+// GitHub Primer inspired tokens.
+// Light values come straight from Primer, dark values from GitHub's dark theme.
+:root {
+  --github-canvas-default: #ffffff;
+  --github-canvas-subtle: #f6f8fa;
+  --github-canvas-inset: #f6f8fa;
+  --github-canvas-overlay: #ffffff;
+  --github-border-default: #d0d7de;
+  --github-border-muted: #d8dee4;
+  --github-fg-default: #1f2328;
+  --github-fg-muted: #59636e;
+  --github-fg-subtle: #6e7781;
+  --github-accent-fg: #0969da;
+  --github-accent-emphasis: #0969da;
+  --github-accent-subtle: #ddf4ff;
+  --github-success-fg: #1a7f37;
+  --github-success-subtle: #dafbe1;
+  --github-attention-fg: #9a6700;
+  --github-attention-subtle: #fff8c5;
+  --github-danger-fg: #d1242f;
+  --github-danger-subtle: #ffebe9;
+  --github-done-fg: #8250df;
+  --github-done-subtle: #fbefff;
+  --github-neutral-subtle: #f6f8fa;
+  --github-shadow-small: 0 1px 0 rgba(31, 35, 40, 0.04);
+  --github-shadow-medium: 0 3px 6px rgba(140, 149, 159, 0.15);
+  --github-shadow-large: 0 8px 24px rgba(140, 149, 159, 0.2);
+  --github-header-bg: #f6f8fa;
+
+  --github-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
+    Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --github-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  --github-navbar-height: 60px;
+  --github-sidebar-width: 260px;
+  --github-toc-width: 240px;
+  --github-content-width: 820px;
+
+  --github-transition: 0.2s ease;
+}
+
+html[data-theme='dark'] {
+  --github-canvas-default: #0d1117;
+  --github-canvas-subtle: #151b23;
+  --github-canvas-inset: #010409;
+  --github-canvas-overlay: #151b23;
+  --github-border-default: #3d444d;
+  --github-border-muted: #3d444d;
+  --github-fg-default: #f0f6fc;
+  --github-fg-muted: #9198a1;
+  --github-fg-subtle: #6e7681;
+  --github-accent-fg: #4493f8;
+  --github-accent-emphasis: #1f6feb;
+  --github-accent-subtle: #121d2f;
+  --github-success-fg: #3fb950;
+  --github-success-subtle: #0f2417;
+  --github-attention-fg: #d29922;
+  --github-attention-subtle: #272115;
+  --github-danger-fg: #f85149;
+  --github-danger-subtle: #25171c;
+  --github-done-fg: #ab7df8;
+  --github-done-subtle: #1e1830;
+  --github-neutral-subtle: #151b23;
+  --github-shadow-small: 0 0 transparent;
+  --github-shadow-medium: 0 3px 6px #010409;
+  --github-shadow-large: 0 8px 24px #010409;
+  --github-header-bg: #010409;
+}

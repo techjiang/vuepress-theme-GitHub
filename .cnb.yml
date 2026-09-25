@@ -1,0 +1,36 @@
+main:
+  push:
+    - name: verify-theme
+      docker:
+        image: node:22.20
+      stages:
+        - name: install
+          script: npm install --no-audit --no-fund
+        - name: lint
+          script: npm run lint
+        - name: unit tests
+          script: npm test
+        - name: build theme
+          script: npm run build
+        - name: integration tests
+          script: node scripts/test-build.mjs
+        - name: build docs
+          script: npm run docs:build
+
+  pull_request:
+    - name: verify-theme
+      docker:
+        image: node:22.20
+      stages:
+        - name: install
+          script: npm install --no-audit --no-fund
+        - name: lint
+          script: npm run lint
+        - name: unit tests
+          script: npm test
+        - name: build theme
+          script: npm run build
+        - name: integration tests
+          script: node scripts/test-build.mjs
+        - name: build docs
+          script: npm run docs:build
