@@ -2,40 +2,38 @@
 home: true
 hero:
   name: vuepress-theme-GitHub
-  text: Docs that look like a repository
-  tagline: A standalone VuePress 2 theme built entirely from GitHub Primer tokens.
+  text: 看起来像一个仓库的文档站
+  tagline: 一个完全独立实现的 VuePress 2 主题，整站由 GitHub Primer token 构建。
   image: /images/logo.svg
   actions:
-    - text: Get started
+    - text: 快速开始
       link: /guide/getting-started.md
       theme: brand
-    - text: Components
+    - text: 组件
       link: /components/
       theme: alt
 features:
-  - title: Repository look
-    details: Sticky header, file-tree sidebar, readme typography and a page table of contents, all taken from GitHub Primer.
-  - title: Documentation site
-    details: Multi-level sidebar, right hand table of contents, previous/next navigation and local full-text search.
-  - title: Blog included
-    details: Posts collected from /posts/, sorted by date, with tag pages, archives and pagination.
-  - title: Frontmatter home
-    details: Hero, actions and feature grid are driven entirely by frontmatter.
-  - title: Component library
-    details: Cards, steps, badges, callouts and friend links, globally registered and ready in markdown.
-  - title: Standalone architecture
-    details: No dependency on the default theme. Only vuepress, the Vite bundler and sass.
+  - title: 仓库外观
+    details: 吸顶头部、文件树侧边栏、Readme 排版与右侧页内目录，全部取自 GitHub Primer。
+  - title: 文档站
+    details: 多级侧边栏、右侧页内目录、上一页/下一页、本地全文搜索。
+  - title: 内置博客
+    details: 从 /posts/ 收集文章，按日期倒序，自带标签页、归档与分页。
+  - title: Frontmatter 首页
+    details: Hero、actions 与特性网格完全由 frontmatter 驱动。
+  - title: 组件库
+    details: 卡片、步骤、徽章、提示块与友链，全局注册，markdown 直接可用。
+  - title: 独立架构
+    details: 不依赖默认主题。运行时只有 vuepress、Vite bundler 与 sass。
 ---
 
-## Why another GitHub theme?
+## 为什么还要一个 GitHub 主题？
 
-Because the theme is standalone. It does not extend `@vuepress/theme-default`, so
-it carries none of that theme's `sass-palette` deprecation warnings and none of
-its release-candidate API drift. The whole layout is owned here.
+因为这个主题是独立的。它不继承 `@vuepress/theme-default`，因此不会带上那个主题的
+`sass-palette` 弃用告警，也不会遇到它在 rc 之间漂移的 API。整套布局都由本包自己拥有。
 
 ```bash
 npm install vuepress-theme-github
 ```
 
-Head to the [guide](/guide/) to install it, or jump straight to the
-[configuration reference](/guide/configuration.md).
+想安装就前往[指南](/guide/)，或直接跳到[配置参考](/guide/configuration.md)。

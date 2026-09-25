@@ -1,25 +1,24 @@
 ---
-title: Design tokens from GitHub Primer
+title: 来自 GitHub Primer 的设计 token
 date: 2026-02-03
 tags:
   - design
   - css
-excerpt: Every colour in the theme resolves to a token, and every token has a dark counterpart.
+excerpt: 主题里每一种颜色都解析到一个 token，而每个 token 都有深色对应项。
 ---
 
-# Design tokens from GitHub Primer
+# 来自 GitHub Primer 的设计 token
 
-Colors are not written inline anywhere. `_variables.scss` declares the light
-values from Primer, and the dark block re-declares the same names.
+颜色不写在任何地方的行内。`_variables.scss` 声明 Primer 的浅色值，深色块重新声明同名
+变量。
 
-<WNote type="tip" title="Why tokens matter">
-  A component only ever names a semantic token. Swapping the whole palette is a
-  single-file change.
+<WNote type="tip" title="token 为什么重要">
+  组件只会引用语义化 token。换掉整套配色只是改一个文件。
 </WNote>
 
-## The token set
+## token 集合
 
-| Token | Light | Dark |
+| Token | 浅色 | 深色 |
 | --- | --- | --- |
 | `--github-canvas-default` | `#ffffff` | `#0d1117` |
 | `--github-canvas-subtle` | `#f6f8fa` | `#151b23` |
@@ -27,13 +26,13 @@ values from Primer, and the dark block re-declares the same names.
 | `--github-fg-default` | `#1f2328` | `#f0f6fc` |
 
 <WSteps>
-<WStep title="Declare light values">
-Primer's light palette goes in `:root`.
+<WStep title="声明浅色值">
+Primer 的浅色配色写在 `:root` 里。
 </WStep>
-<WStep title="Override in dark">
-`html[data-theme='dark']` re-declares every token that changes.
+<WStep title="在深色里覆盖">
+`html[data-theme='dark']` 重新声明每一个会变化的 token。
 </WStep>
-<WStep title="Use semantic names">
-Components reference a token, never a hex value.
+<WStep title="使用语义化命名">
+组件引用 token，永远不引用十六进制色值。
 </WStep>
 </WSteps>

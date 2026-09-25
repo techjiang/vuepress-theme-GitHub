@@ -10,4 +10,4 @@ await Promise.all(
   ),
 )
 
-console.log('Cleaned build output')
+console.log('构建产物已清理')

@@ -1,11 +1,11 @@
-# Search
+# 搜索
 
-Search is local: an index is built at build time, shipped with the site, and
-queried from a web worker. No third-party service is involved.
+搜索是纯本地的：索引在构建期生成、随站点一起发布、由 web worker 查询。不涉及任何第三
+方服务。
 
-## Enable
+## 开启
 
-Search is on by default. Turn it off globally or shape it per option:
+搜索默认开启。可以整体关闭，也可以逐项配置：
 
 ```js
 theme: githubTheme({
@@ -18,23 +18,22 @@ theme: githubTheme({
 })
 ```
 
-`search: false` removes the index and the search box.
+`search: false` 会移除索引与搜索框。
 
-## How it works
+## 工作原理
 
-`@vuepress/plugin-slimsearch` walks every page, tokenises it and writes a
-`slimsearch.worker.js` next to the site. The search box in the navbar opens a
-modal, and the modal talks to that worker — so keystrokes never block rendering.
+`@vuepress/plugin-slimsearch` 遍历每个页面、分词，并在站点目录写出一个
+`slimsearch.worker.js`。导航栏里的搜索框打开一个弹层，弹层与这个 worker 通信 —— 所以
+输入不会阻塞渲染。
 
-<WNote type="info" title="Styling comes from the theme">
-  The plugin's own stylesheet is deliberately not imported: the theme ships an
-  equivalent one rewritten against the GitHub tokens, so the modal matches the
-  rest of the site in both color schemes.
+<WNote type="info" title="样式由主题提供">
+  插件自带的样式表被有意不导入：主题提供了一份等价、但按 GitHub token 重写的样式，
+  所以弹层在两种配色下都与站点其它部分一致。
 </WNote>
 
-## Result behaviour
+## 结果行为
 
-- Results are grouped per page and jump to the exact heading
-- Recent queries and recent results are kept in local storage
-- `Ctrl` + `K` or `Ctrl` + `/` focuses the input
-- An empty query shows the history instead of a blank panel
+- 结果按页面分组，并跳到精确的标题
+- 最近查询与最近结果保存在本地存储
+- `Ctrl` + `K` 或 `Ctrl` + `/` 聚焦输入框
+- 空查询时展示历史，而不是一块空白面板

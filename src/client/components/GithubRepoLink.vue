@@ -9,7 +9,15 @@ const repo = computed(() => themeLocale.value.repo)
 
 const repoType = computed(() => resolveRepoType(repo.value))
 
-const label = computed(() => (repoType.value ? REPO_HOSTS[repoType.value].label : 'Repository'))
+// The aria label names the host ("Open GitHub repository"), so it follows the
+// locale like every other string the theme renders.
+const repoHost = computed(() =>
+  repoType.value ? REPO_HOSTS[repoType.value].label : 'Repository',
+)
+
+const openLabel = computed(() =>
+  (themeLocale.value.openRepoLabel ?? 'Open {host} repository').replace('{host}', repoHost.value),
+)
 
 const owner = computed(() => {
   if (!repo.value) return null
@@ -30,7 +38,7 @@ const owner = computed(() => {
     :href="repo"
     target="_blank"
     rel="noopener noreferrer"
-    :aria-label="`Open ${label} repository`"
+    :aria-label="openLabel"
   >
     <svg
       v-if="repoType === 'github'"
@@ -60,7 +68,7 @@ const owner = computed(() => {
     </svg>
     <span class="github-repo-name">
       <template v-if="owner">{{ owner.org }} / {{ owner.name }}</template>
-      <template v-else>{{ label }}</template>
+      <template v-else>{{ repoHost }}</template>
     </span>
     <span class="github-repo-star">
       <svg

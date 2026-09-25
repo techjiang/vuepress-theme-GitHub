@@ -18,4 +18,4 @@ if (!existsSync(resolve(lib, 'node/index.js'))) {
   throw new Error('Build did not produce lib/node/index.js')
 }
 
-console.log('Built theme into lib/')
+console.log('主题已构建到 lib/')

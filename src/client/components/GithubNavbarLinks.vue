@@ -39,7 +39,7 @@ const linkState = computed(() =>
   <nav
     v-if="navbar.length || showLanguages"
     class="github-navbar-links-nav"
-    aria-label="Site navigation"
+    :aria-label="themeLocale.siteNavLabel"
   >
     <div
       v-for="({ item, self, children }, index) in linkState"

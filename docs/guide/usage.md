@@ -1,10 +1,9 @@
-# Using the theme
+# 使用文档
 
-A guided tour of what the theme does with your markdown, from a first page to a
-finished site. [Configuration](/guide/configuration.md) is the reference; this
-page is the walkthrough.
+这一页带你走一遍主题会怎样处理你的 markdown，从第一页到成品站点。
+[配置参考](/guide/configuration.md) 是查阅手册，这一页是走查。
 
-## 1. The shortest path
+## 1. 最短的路径
 
 ```js
 // docs/.vuepress/config.js
@@ -14,177 +13,170 @@ import { githubTheme } from 'vuepress-theme-github'
 
 export default defineUserConfig({
   bundler: viteBundler(),
-  title: 'My project',
+  title: '我的项目',
   theme: githubTheme(),
 })
 ```
 
-Anything under `docs/` is now a page with the repository chrome around it.
+`docs/` 下的一切现在都是带着仓库外壳的页面。
 
-## 2. A landing page
+## 2. 一个落地页
 
-`docs/README.md` renders as the home view when it carries `home: true`:
+`docs/README.md` 带上 `home: true` 时渲染为首页视图：
 
 ```yaml
 ---
 home: true
 hero:
-  name: My project
-  text: Does one thing well
-  tagline: And tells you how, in a docs site that reads like a repository.
+  name: 我的项目
+  text: 只做好一件事
+  tagline: 并且在一个像仓库一样的文档站里告诉你怎么做。
   image: /images/logo.svg
   actions:
-    - text: Get started
+    - text: 开始使用
       link: /guide/getting-started.md
       theme: brand
     - text: GitHub
       link: https://github.com/you/your-repo
       theme: alt
 features:
-  - title: Fast
-    details: Static output, no runtime.
-  - title: Small
-    details: One stylesheet, one script.
+  - title: 快
+    details: 纯静态产物，无运行时。
+  - title: 小
+    details: 一份样式表，一个脚本。
 ---
 ```
 
-Hero fields are all optional; `actions` may also live at the top level. The
-markdown body below the frontmatter is rendered under the hero, and `features`
-becomes a grid below that.
+Hero 的字段全部可选；`actions` 也可以写在顶层。frontmatter 下面的 markdown 正文会
+渲染在 Hero 之下，`features` 再变成下方的网格。
 
-## 3. Documentation pages
+## 3. 文档页面
 
-Write markdown. Headings become:
+写 markdown 即可。标题会变成：
 
-- the page's table of contents on the right
-- the anchor targets (`#installation`)
-- the previous/next chain, when a sidebar is configured
+- 右侧的页内目录
+- 锚点目标（`#installation`）
+- 上一页/下一页链路（配置了侧边栏时）
 
 ```yaml
 ---
-title: Installation
-sidebarDepth: 3      # how deep the table of contents goes
-toc: false           # hide the table of contents on this page
-sidebar: false       # hide the sidebar on this page
-pageNav: false       # hide previous/next on this page
+title: 安装
+sidebarDepth: 3      # 页内目录的深度
+toc: false           # 本页隐藏页内目录
+sidebar: false       # 本页隐藏侧边栏
+pageNav: false       # 本页隐藏上一页/下一页
 ---
 ```
 
-## 4. A sidebar
+## 4. 侧边栏
 
-One array applies to every page; an object maps a path prefix to its own array,
-and the longest matching prefix wins.
+一个数组应用于所有页面；对象则把路径前缀映射到各自的数组，最长匹配前缀生效。
 
 ```js
 sidebar: {
   '/guide/': [
-    { text: 'Introduction', children: ['/guide/README.md', '/guide/install.md'] },
-    { text: 'Reference', children: ['/guide/configuration.md'] },
+    { text: '介绍', children: ['/guide/README.md', '/guide/install.md'] },
+    { text: '参考', children: ['/guide/configuration.md'] },
   ],
 }
 ```
 
-Groups are collapsible and the group holding the current page opens by itself.
-Items can be plain strings, or objects with `text`, `link`, `icon` and
-`children`.
+分组可折叠，当前页所在的分组会自动展开。条目可以是纯字符串，也可以是带 `text`、
+`link`、`icon`、`children` 的对象。
 
-## 5. A blog
+## 5. 博客
 
-Put posts under `posts/`:
+把文章放在 `posts/` 下：
 
 ```yaml
 ---
-title: Hello
+title: 你好
 date: 2026-03-01
 tags: [release, notes]
-excerpt: A short summary for the listing.
+excerpt: 用于列表的一段摘要。
 ---
 ```
 
-The theme then generates the listing (`/blog/`), a page per tag
-(`/blog/tags/release/`), the tag index and the archives. No page files needed.
-See [Blog](/guide/blog.md) for pagination, pinning and per-locale blogs.
+主题随后会生成列表页（`/blog/`）、每个标签一个页面（`/blog/tags/release/`）、标签
+总览与归档。不需要你写任何页面文件。分页、置顶与按 locale 的博客见
+[博客](/guide/blog.md)。
 
-## 6. Components in markdown
+## 6. 在 markdown 里用组件
 
-Everything below is registered globally: use it in any markdown file, with no
-import.
+下面这些全部全局注册：在任何 markdown 文件里直接用，无需 import。
 
 ```md
-<WNote type="warning" title="Careful">
-  Back up before you migrate.
+<WNote type="warning" title="注意">
+  迁移前先备份。
 </WNote>
 
 <WCardList :cols="2">
-  <WCard title="Docs" link="/guide/">Read the guide.</WCard>
-  <WCard title="Blog" link="/blog/">Release notes.</WCard>
+  <WCard title="文档" link="/guide/">阅读指南。</WCard>
+  <WCard title="博客" link="/blog/">发布记录。</WCard>
 </WCardList>
 
 <WSteps>
-  <WStep title="Install">Add the package.</WStep>
-  <WStep title="Configure">Point the theme at `githubTheme`.</WStep>
+  <WStep title="安装">加上依赖。</WStep>
+  <WStep title="配置">把主题指向 `githubTheme`。</WStep>
 </WSteps>
 
-Status: <Badge type="success">stable</Badge>
+状态：<Badge type="success">stable</Badge>
 ```
 
-The full list is in [Components](/components/).
+完整清单见[组件](/components/)。
 
-## 7. Navigation
+## 7. 导航
 
 ```js
 navbar: [
-  { text: 'Guide', link: '/guide/' },
+  { text: '指南', link: '/guide/' },
   {
-    text: 'Components',
+    text: '组件',
     children: [
-      { text: 'Overview', link: '/components/' },
-      { text: 'Containers', link: '/components/containers.md' },
+      { text: '总览', link: '/components/' },
+      { text: '容器', link: '/components/containers.md' },
     ],
   },
-  { text: 'Blog', link: '/blog/' },
+  { text: '博客', link: '/blog/' },
 ]
 ```
 
-One level of `children` per item, rendered as a dropdown. A link may be written
-as `/guide/`, `/guide/install.md` or `/guide/README.md` — the three resolve to
-the same route.
+每个条目一层 `children`，渲染为下拉。链接可以写成 `/guide/`、`/guide/install.md` 或
+`/guide/README.md` —— 三者解析到同一个路由。
 
-## 8. Colors
+## 8. 配色
 
-The button in the navbar toggles light and dark. The choice:
+导航栏上的按钮切换浅色与深色。这个选择：
 
-- follows the operating system until the reader picks a side
-- is stored in `localStorage` under `github-theme-color-scheme`
-- is applied by an inline script before the first paint, so there is no flash
+- 在读者做出选择之前跟随操作系统
+- 存在 `localStorage` 的 `github-theme-color-scheme` 键下
+- 由一段内联脚本在首次绘制前应用，所以不会闪
 
-`logoDark` swaps the logo for a version that reads on a dark background.
+`logoDark` 可以换一个在深色背景上好看的 logo。
 
-## 9. Search
+## 9. 搜索
 
-On by default, entirely local, and it indexes the rendered text of every page.
-See [Search](/guide/search.md).
+默认开启、完全本地，索引每个页面渲染出来的文本。见[搜索](/guide/search.md)。
 
-## 10. Locales
+## 10. 多语言
 
-Declare the locales twice — once for VuePress, once for the theme — and each
-locale gets its own navbar, blog routes and UI strings. See
-[Locales](/guide/i18n.md).
+locale 要声明两次 —— 一次给 VuePress，一次给主题 —— 每个 locale 就拥有自己的导航栏、
+博客路由与 UI 文案。见[多语言](/guide/i18n.md)。
 
-## 11. Publishing
+## 11. 发布
 
 ```bash
 npm ci
 npm run docs:build      # → docs/.vuepress/dist
 ```
 
-Deploy the result to any static host. Set the build image to Node 22.18 or
-newer. See [Deployment](/guide/deployment.md) for the host-by-host notes.
+把产物部署到任意静态托管即可。构建镜像设为 Node 22.18 或更新。逐宿主的说明见
+[部署](/guide/deployment.md)。
 
-## Next
+## 下一步
 
-- [Configuration](/guide/configuration.md) — every option, with types
-- [Blog](/guide/blog.md) — posts, tags, archives, pagination
-- [Components](/components/) — the component library
-- [Testing](/guide/testing.md) — the four test layers
-- [Development](/guide/development.md) — how the theme is put together
+- [配置参考](/guide/configuration.md) —— 全部选项与类型
+- [博客](/guide/blog.md) —— 文章、标签、归档、分页
+- [组件](/components/) —— 组件库
+- [测试](/guide/testing.md) —— 四层测试
+- [开发文档](/guide/development.md) —— 主题内部是怎么搭起来的

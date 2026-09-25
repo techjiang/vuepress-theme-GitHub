@@ -1,53 +1,29 @@
 ---
-title: Writing content with the built-in components
+title: 用内置组件写内容
 date: 2026-03-01
 tags:
   - components
   - markdown
-excerpt: Cards, steps, badges and friend links, available in any markdown file.
+excerpt: 卡片、步骤、徽章与友链，在任何 markdown 文件里都能用。
 ---
 
-# Writing content with the built-in components
+# 用内置组件写内容
 
-Every component is registered globally, so markdown can use it as-is.
+每个组件都全局注册，所以 markdown 可以直接使用。
 
-## Cards
+## 卡片
 
 <WCardList :cols="2">
-  <WCard title="Zero config" subtitle="Layouts">
-  The sidebar, table of contents and previous/next links are all derived from
-  the same config the theme already reads.
+  <WCard title="零配置" subtitle="布局">
+  侧边栏、页内目录与上一页/下一页都从主题已经读取的同一份配置推导而来。
   </WCard>
-  <WCard title="Dark mode" subtitle="Appearance">
-  Following the system preference by default, with a manual toggle that persists.
+  <WCard title="深色模式" subtitle="外观">
+  默认跟随系统偏好，并提供会持久化的手动切换。
   </WCard>
 </WCardList>
 
-## Badges
+## 提示块
 
-Inline badges work mid-sentence.
-
-- Sidebar <Badge text="stable" type="tip" />
-- Search <Badge text="new" type="info" />
-- Blog <Badge text="beta" type="warning" />
-
-## Steps
-
-<WSteps>
-<WStep title="Install the theme">
-Add `vuepress-theme-github` to the project.
-</WStep>
-<WStep title="Point the config at it">
-Pass `githubTheme({ ... })` as the theme.
-</WStep>
-<WStep title="Write markdown">
-Everything else is markdown.
-</WStep>
-</WSteps>
-
-## Collapsible sections
-
-<WDetails title="A tiny markdown tip">
-Fenced code blocks get a copy button from `@vuepress/plugin-copy-code`, so the
-button follows the block only when it is hovered.
-</WDetails>
+<WNote type="tip" title="提示">
+  提示块由几十行 SCSS 实现，主题不引入任何 CSS 框架。
+</WNote>

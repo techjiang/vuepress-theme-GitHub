@@ -1,20 +1,11 @@
 ---
-title: Field note 6
-date: 2025-06-15
+title: 随手记 6
+date: 2026-06-06
 tags:
   - notes
-excerpt: A short note about building the theme, part 6.
+excerpt: 用来撑起分页与归档的第 6 条笔记。
 ---
 
-# Field note 6
+# 随手记 6
 
-Notes collected while building the theme.
-
-## What changed
-
-- Token names moved to the GitHub names
-- The sidebar resolves links to routes before comparing them
-
-## Why
-
-Because a standalone theme cannot lean on the default theme's conventions.
+这一篇存在的意义是让列表页出现第二页、标签页有多个条目、归档里有多个月份。

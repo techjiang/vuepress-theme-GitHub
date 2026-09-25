@@ -1,47 +1,47 @@
-# Guide
+# 指南
 
-The theme makes a VuePress site read like a GitHub repository: a header, a file
-tree on the left, a readme in the middle, and a table of contents on the right.
+这个主题让 VuePress 站点读起来像一个 GitHub 仓库：头部、左侧文件树、中间的 Readme、
+右侧页内目录。
 
-## What is in the box
+## 包含什么
 
-| Area | What you get |
+| 能力 | 说明 |
 | --- | --- |
-| Documentation | Multi-level sidebar, table of contents, previous/next, local search |
-| Blog | Post list, tag pages, archives, pagination |
-| Home | Frontmatter-driven hero, actions and features |
-| Components | `WCard`, `WSteps`, `Badge`, `FriendLinks`, `WNote`, `WRepoCard` |
-| Locales | Per-locale chrome, per-locale blogs, translated UI strings |
+| 文档站 | 多级侧边栏、页内目录、上一页/下一页、本地搜索 |
+| 博客 | 文章列表、标签页、归档、分页 |
+| 首页 | frontmatter 驱动的 Hero、actions 与特性网格 |
+| 组件库 | `WCard`、`WSteps`、`Badge`、`FriendLinks`、`WNote`、`WRepoCard` |
+| 多语言 | 每个 locale 独立的头部/侧边栏、独立的博客路由与翻译文案 |
 
-## Sections
+## 章节
 
-- [Getting started](/guide/getting-started.md) — install and wire up the theme
-- [Using the theme](/guide/usage.md) — a guided tour from first page to finished site
-- [Configuration](/guide/configuration.md) — every option the theme understands
-- [Blog](/guide/blog.md) — how posts become listings, tags and archives
-- [Search](/guide/search.md) — the local search index and its options
-- [Locales](/guide/i18n.md) — multilingual sites and translated chrome
-- [Deployment](/guide/deployment.md) — static hosts and the common failures
-- [Development](/guide/development.md) — how the theme is put together inside
-- [Testing](/guide/testing.md) — the four test layers and the fixture site
+- [快速开始](/guide/getting-started.md) —— 安装并接上主题
+- [使用文档](/guide/usage.md) —— 从第一页到成品站点的完整走查
+- [配置参考](/guide/configuration.md) —— 主题理解的每一个选项
+- [博客](/guide/blog.md) —— 文章如何变成列表、标签与归档
+- [搜索](/guide/search.md) —— 本地搜索索引与其选项
+- [多语言](/guide/i18n.md) —— 多语言站点与翻译文案
+- [部署](/guide/deployment.md) —— 静态托管与常见失败
+- [开发文档](/guide/development.md) —— 主题内部是怎么搭起来的
+- [测试](/guide/testing.md) —— 四层测试与 fixture 站点
 
-## Architecture
+## 架构
 
-The theme is standalone. It does not extend another theme, and it does not rely
-on a design system package: layouts, components and styles all live here.
+主题完全独立：不继承任何其它主题，也不依赖某个设计系统包 —— 布局、组件与样式都在这
+个仓库里。
 
 ```
 src/
-├── node/       theme entry, blog page generation, plugin assembly
+├── node/      主题入口、博客页面生成、插件装配
 └── client/
-    ├── layouts/     Layout, NotFound
-    ├── components/  navbar, sidebar, toc, blog, home, content components
-    ├── composables/ theme data, sidebar, blog data, dark mode
-    ├── utils/       link resolution, sidebar resolution, edit links
-    └── styles/      Primer tokens and the SCSS for every block
+    ├── layouts/     Layout、NotFound
+    ├── components/  navbar、sidebar、toc、blog、home、内容组件
+    ├── composables/ 主题数据、侧边栏、博客数据、深色模式
+    ├── utils/       链接解析、侧边栏解析、编辑链接
+    └── styles/      Primer token 与各区块 SCSS
 ```
 
-<WNote type="tip" title="Only three runtime dependencies">
-  `vuepress`, `@vuepress/bundler-vite` and `sass`. Everything else is an optional
-  behaviour plugin that can be switched off in `themePlugins`.
+<WNote type="tip" title="运行时只有三个依赖">
+  `vuepress`、`@vuepress/bundler-vite` 与 `sass`。其余都是可选的行为插件，可以在
+  `themePlugins` 里关掉。
 </WNote>

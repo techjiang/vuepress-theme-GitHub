@@ -1,71 +1,63 @@
 # vuepress-theme-GitHub
 
-A GitHub-style theme for VuePress 2. Documentation that looks like a GitHub
-repository: a repository header, a file tree, a readme body, and a page table of
-contents — plus a blog, a frontmatter-driven home page and a small component
-library.
+一个仿 GitHub 风格的 VuePress 2 主题。文档站看起来就像一个 GitHub 仓库：仓库式头部、
+文件树侧边栏、Readme 正文、右侧页内目录 —— 另外还内置博客、frontmatter 驱动的首页
+和一套轻量组件库。
 
-## Architecture
+## 架构
 
-The theme is **standalone**. It does not extend `@vuepress/theme-default`, and
-it does not depend on `sass-palette`; every layout is owned by this package. The
-only required dependencies are `vuepress`, `@vuepress/bundler-vite` and `sass`.
+主题是**完全独立实现**的：不 `extends @vuepress/theme-default`，也不依赖 `sass-palette`，
+所有布局都由本包自己拥有。运行时必需的依赖只有 `vuepress`、`@vuepress/bundler-vite`
+和 `sass`。
 
-That choice buys three things:
+这样选换来三件事：
 
-- no `sass-palette` deprecation warnings leaking in from the default theme
-- no API drift when the default theme moves between release candidates
-- one place to change when GitHub's design tokens move
+- 不会从默认主题漏进 `sass-palette` 的弃用告警
+- 默认主题在 rc 之间漂移时，本主题不受影响
+- GitHub 设计 token 变化时，只需要改一处
 
 ```
 src/
 ├── node/
-│   ├── githubTheme.js            theme entry: hooks, plugins, page generation
-│   └── utils/                    locale defaults, post collection, blog pages, plugins
+│   ├── githubTheme.js            主题入口：hooks、插件、页面生成
+│   └── utils/                    locale 默认值、文章收集、博客页面、插件装配
 └── client/
-    ├── layouts/                  Layout, NotFound
-    ├── components/               navbar, sidebar, toc, blog, home, content components
-    ├── composables/              theme data, sidebar, headers, blog data, dark mode
-    ├── utils/                    link / sidebar / page-nav / locale resolution
-    └── styles/                   GitHub Primer tokens and the SCSS for every block
+    ├── layouts/                  Layout、NotFound
+    ├── components/               navbar、sidebar、toc、blog、home、内容组件
+    ├── composables/              主题数据、侧边栏、标题、博客数据、深色模式
+    ├── utils/                    链接 / 侧边栏 / 上下页 / locale 解析
+    └── styles/                   GitHub Primer token 与各区块 SCSS
 
-test/i18n/                        fixture site: a nested locale that moves its blog
-scripts/                          build, clean, lint-adjacent and the three test suites
+test/i18n/                        fixture 站点：一个嵌套 locale，且挪走了自己的博客
+scripts/                          构建、清理，以及三套测试
 ```
 
-## Features
+## 特性
 
-- **Repository chrome** — sticky header with logo, navbar links (one dropdown
-  level), repo button and a color mode toggle
-- **Docs** — multi-level collapsible sidebar, right hand table of contents,
-  previous/next navigation, local full-text search
-- **Blog** — posts collected from `/posts/`, sorted by date, with tag pages, a
-  tag index, archives and pagination, all generated at build time
-- **Home** — hero, actions and a feature grid, driven purely by frontmatter
-- **Components** — `WCard`, `WCardList`, `WSteps`, `WStep`, `Badge`, `WNote`,
-  `WDetails`, `WMark`, `WRepoCard`, `FriendLinks`, registered globally
-- **Readme typography** — headings with underline rules, striped tables, task
-  lists, `kbd`, `details`, and code blocks with a copy button
-- **Page footer** — edit link for GitHub, GitLab, Gitee, Bitbucket and CNB, plus
-  last-updated time and contributor avatars
-- **Light and dark** — GitHub Primer palettes, following the system preference
-  with a persisted manual override
-- **Multilingual** — per-locale chrome, per-locale blogs and translated UI
-  strings, with a language dropdown in the navbar
-- **Reachable** — skip link, landmarks, labelled controls, visible focus, an
-  Escape-closable mobile drawer, and a `prefers-reduced-motion` fallback
+- **仓库式布局** — 吸顶头部，含 logo、导航链接（一层下拉）、仓库按钮与配色切换
+- **文档站** — 多级可折叠侧边栏、右侧页内目录、上一页/下一页、本地全文搜索
+- **博客** — 从 `/posts/` 收集文章并按日期倒序，构建期生成标签页、标签总览、归档与分页
+- **首页** — Hero、actions 与特性网格，完全由 frontmatter 驱动
+- **组件库** — `WCard`、`WCardList`、`WSteps`、`WStep`、`Badge`、`WNote`、`WDetails`、
+  `WMark`、`WRepoCard`、`FriendLinks`，全局注册，markdown 直接可用
+- **Readme 排版** — 标题下划线、条纹表格、任务列表、`kbd`、`details`，代码块带复制按钮
+- **页脚** — 编辑链接（识别 GitHub / GitLab / Gitee / Bitbucket / CNB）、更新时间、贡献者头像
+- **浅色与深色** — GitHub Primer 配色，跟随系统偏好，手动切换后持久化
+- **多语言** — 每个 locale 有自己的头部/侧边栏/博客路由与 UI 文案，导航栏带语言下拉
+- **可访问** — skip link、landmark、带标签的控件、可见焦点、可 `Escape` 关闭的移动端抽屉，
+  以及 `prefers-reduced-motion` 兜底
 
-## Install
+## 安装
 
 ```bash
 npm install vuepress@2.0.0-rc.31 vuepress-theme-github
 ```
 
-> `vuepress` is a peer dependency. The theme is tested against `2.0.0-rc.31`,
-> which itself requires **Node.js >= 22.18.0** — the same floor as the theme's
-> own `engines` field, so pin your build image to Node 22 (or newer).
+> `vuepress` 是 peerDependency。主题针对 `2.0.0-rc.31` 测试，该版本自身要求
+> **Node.js >= 22.18.0** —— 与主题 `engines` 声明的下限一致，所以构建镜像请固定在
+> Node 22（或更新）。
 
-## Usage
+## 使用
 
 ```js
 // docs/.vuepress/config.js
@@ -75,18 +67,18 @@ import { githubTheme } from 'vuepress-theme-github'
 
 export default defineUserConfig({
   bundler: viteBundler(),
-  title: 'My project',
+  title: '我的项目',
   theme: githubTheme({
     repo: 'https://github.com/you/your-repo',
     docsDir: 'docs',
     docsBranch: 'main',
     navbar: [
-      { text: 'Guide', link: '/guide/' },
-      { text: 'Blog', link: '/blog/' },
+      { text: '指南', link: '/guide/' },
+      { text: '博客', link: '/blog/' },
     ],
     sidebar: {
       '/guide/': [
-        { text: 'Introduction', children: ['/guide/README.md', '/guide/setup.md'] },
+        { text: '入门', children: ['/guide/README.md', '/guide/setup.md'] },
       ],
     },
     blog: { perPage: 10 },
@@ -94,65 +86,65 @@ export default defineUserConfig({
 })
 ```
 
-## Options
+## 配置项
 
-Options can be set at the top level and overridden per locale.
+所有选项都可以在顶层设置，并按 locale 覆盖。
 
-### Site
+### 站点
 
-| Option | Type | Default | Description |
+| 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `hostname` | `string` | `null` | Site origin; enables SEO, sitemap and the feed |
-| `logo` | `string` | `null` | Logo shown in the navbar |
-| `logoDark` | `string` | `null` | Logo used in dark mode |
-| `repo` | `string` | `null` | Repository URL for the repo button and edit link |
-| `docsDir` | `string` | `docs` | Docs directory inside the repository |
-| `docsBranch` | `string` | `main` | Branch the docs live on |
-| `footer` | `object` | `null` | `{ message, copyright }` for the site footer |
-| `search` | `boolean \| object` | `true` | Local search index |
+| `hostname` | `string` | `null` | 站点域名；启用 SEO、sitemap 与 RSS |
+| `logo` | `string` | `null` | 导航栏 logo |
+| `logoDark` | `string` | `null` | 深色模式下的 logo |
+| `repo` | `string` | `null` | 仓库地址，用于仓库按钮与编辑链接 |
+| `docsDir` | `string` | `docs` | 仓库内的文档目录 |
+| `docsBranch` | `string` | `main` | 文档所在分支 |
+| `footer` | `object` | `null` | 站点页脚：`{ message, copyright }` |
+| `search` | `boolean \| object` | `true` | 本地搜索索引 |
 
-### Layout
+### 布局
 
-| Option | Type | Default | Description |
+| 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `navbar` | `array` | `[]` | Navbar links, one level of `children` |
-| `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
-| `sidebarExtra` | `array` | `[]` | Items appended after the resolved sidebar |
-| `sidebarDepth` | `number` | `2` | How deep the table of contents goes (`2`–`6`) |
-| `notFound` | `string[]` | built in | Lines shown on the 404 page |
-| `backToTop` | `boolean` | `true` | Show the back-to-top button |
-| `toggleColorMode` | `boolean` | `true` | Show the color mode toggle |
-| `tocTitle` | `string` | `On this page` | Heading above the table of contents |
-| `skipToContent` | `string` | `Skip to content` | Label of the skip link |
-| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle and the drawer |
-| `sidebarLabel` | `string` | site title + `navigation` | Accessible name of the sidebar landmark |
+| `navbar` | `array` | `[]` | 导航链接，支持一层 `children` |
+| `sidebar` | `array \| object` | `false` | 侧边栏数组，或以路径前缀为键的映射 |
+| `sidebarExtra` | `array` | `[]` | 追加在解析结果之后的侧边栏项 |
+| `sidebarDepth` | `number` | `2` | 页内目录深度（`2`–`6`） |
+| `notFound` | `string[]` | 内置 | 404 页面显示的文字 |
+| `backToTop` | `boolean` | `true` | 显示返回顶部按钮 |
+| `toggleColorMode` | `boolean` | `true` | 显示配色切换按钮 |
+| `tocTitle` | `string` | `On this page` | 页内目录上方的标题 |
+| `skipToContent` | `string` | `Skip to content` | skip link 文案 |
+| `toggleSidebar` | `string` | `Toggle sidebar` | 导航开关与移动端抽屉的文案 |
+| `sidebarLabel` | `string` | 站点标题 + `navigation` | 侧边栏 landmark 的可访问名称 |
 
-### Page footer
+### 页脚
 
-| Option | Type | Default | Description |
+| 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `editLink` | `boolean` | `true` | Show the edit link |
-| `editLinkText` | `string` | `Edit this page` | Label of the edit link |
-| `editLinkPattern` | `string` | `null` | Custom href pattern |
-| `lastUpdated` | `boolean` | `true` | Show the last updated time |
-| `contributors` | `boolean` | `true` | Show contributor avatars |
+| `editLink` | `boolean` | `true` | 显示编辑链接 |
+| `editLinkText` | `string` | `Edit this page` | 编辑链接文案 |
+| `editLinkPattern` | `string` | `null` | 自定义 href 模板 |
+| `lastUpdated` | `boolean` | `true` | 显示更新时间 |
+| `contributors` | `boolean` | `true` | 显示贡献者头像 |
 
-### Blog
+### 博客
 
-| Option | Type | Default | Description |
+| 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `blog` | `object \| false` | see below | Blog options, `false` to disable |
-| `blog.postsDir` | `string` | `posts` | Directory posts are read from |
-| `blog.postsPath` | `string` | `/blog/` | Route of the generated listing |
-| `blog.tagsPath` | `string` | `/blog/tags/` | Route of the tag pages |
-| `blog.archivesPath` | `string` | `/blog/archives/` | Route of the archives |
-| `blog.perPage` | `number` | `12` | Posts per listing page |
-| `blog.pagination` | `boolean` | `true` | Split the listing into pages |
-| `blog.readingTime` | `string` | `:minutes min read` | Label next to the date, `:minutes` is replaced |
+| `blog` | `object \| false` | 见下 | 博客选项，`false` 关闭 |
+| `blog.postsDir` | `string` | `posts` | 文章所在目录 |
+| `blog.postsPath` | `string` | `/blog/` | 生成的文章列表路由 |
+| `blog.tagsPath` | `string` | `/blog/tags/` | 标签页路由 |
+| `blog.archivesPath` | `string` | `/blog/archives/` | 归档路由 |
+| `blog.perPage` | `number` | `12` | 每页文章数 |
+| `blog.pagination` | `boolean` | `true` | 是否分页 |
+| `blog.readingTime` | `string` | `:minutes min read` | 日期后的阅读时间文案，`:minutes` 会被替换 |
 
-### Plugins
+### 插件
 
-`themePlugins` switches bundled behaviour on and off, or passes options through.
+`themePlugins` 用来开关内置行为插件，或透传选项。
 
 ```js
 themePlugins: {
@@ -161,17 +153,17 @@ themePlugins: {
 }
 ```
 
-Keys: `activeHeaderLinks`, `autoFrontmatter`, `backToTop`, `catalog`,
-`copyCode`, `feed`, `git`, `linksCheck`, `mediumZoom`, `nprogress`, `prismjs`,
-`seo`, `shiki`, `sitemap`.
+可用键：`activeHeaderLinks`、`autoFrontmatter`、`backToTop`、`catalog`、`copyCode`、
+`feed`、`git`、`linksCheck`、`mediumZoom`、`nprogress`、`prismjs`、`seo`、`shiki`、
+`sitemap`。
 
 ## Frontmatter
 
 ```yaml
 ---
-title: Custom title
-home: true          # renders the home layout
-blogView: archives  # renders a blog view inside the normal shell
+title: 自定义标题
+home: true          # 渲染首页布局
+blogView: archives  # 在常规外壳中渲染某个博客视图
 sidebar: false
 toc: false
 pageNav: false
@@ -179,131 +171,116 @@ meta: false
 ---
 ```
 
-Blog posts use `title`, `date`, `tags`, `excerpt` and `sticky`. When `date` is
-omitted the theme falls back to the git creation time of the file, and an
-estimated reading time is shown next to it.
+博客文章使用 `title`、`date`、`tags`、`excerpt`、`sticky`。`date` 省略时回退到文件的
+git 创建时间，并在日期旁显示预估阅读时间。
 
-## Commands
+## 命令
 
 ```bash
-npm install          # install dependencies
-npm run build        # build the theme into lib/
-npm run lint         # ESLint over src/, docs/ and scripts/
-npm test             # unit tests for the pure helpers
-npm run test:build   # builds the fixture site and asserts the generated output
-npm run test:browser # drives the built fixture in Chromium
-npm run test:all     # all four, in order
-npm run docs:dev     # build the theme, then serve the documentation site
-npm run docs:build   # build the theme, then build the documentation site
+npm install          # 安装依赖
+npm run build        # 把主题构建到 lib/
+npm run lint         # 对 src/、docs/、scripts/ 跑 ESLint
+npm test             # 纯函数单测
+npm run test:build   # 构建 fixture 站点并断言产物
+npm run test:browser # 在 Chromium 中实跑构建产物
+npm run test:all     # 以上四层按序全跑
+npm run docs:dev     # 构建主题，然后启动文档站 dev server
+npm run docs:build   # 构建主题，然后构建文档站
 ```
 
-`npm run test:browser` needs `npx playwright install chromium` once. Lint, unit
-tests and the integration suite all run in CI before the builds.
+`npm run test:browser` 需要先执行一次 `npx playwright install chromium`。CI 中 lint、
+单测与集成测试都排在构建之前。
 
-The layers exist because each catches a different class of bug: a build that
-prints `success` can still have generated a page nobody links to, and a page that
-links correctly can still throw on the client. See
-[Testing](./docs/guide/testing.md).
+分层是有原因的：构建打印 `success` 也可能生成了一个没人链接的页面，链接正确的页面也
+可能在客户端抛错。见[测试](./docs/guide/testing.md)。
 
-## Deployment
+## 部署
 
-The site is a regular VuePress site: build the theme, then the site, and publish
-`docs/.vuepress/dist`.
+本站就是一个普通的 VuePress 站点：先构建主题，再构建站点，然后发布
+`docs/.vuepress/dist`。
 
 ```bash
 npm ci
 npm run docs:build
-# output: docs/.vuepress/dist
+# 产物：docs/.vuepress/dist
 ```
 
-`docs:build` builds the theme into `lib/` before it builds the site, because the
-docs import the theme from that generated directory. A host whose build command
-is a bare `vuepress build docs` fails on the missing theme with
-`Could not resolve '../../lib/node/index.js'` — point it at `npm run docs:build`,
-or prefix it with `npm run build`.
+`docs:build` 会先把主题构建到 `lib/`，因为文档站是从这个生成目录导入主题的。如果宿主
+的构建命令是裸的 `vuepress build docs`，会因为找不到主题而失败（`Could not resolve
+'../../lib/node/index.js'`）—— 请改成 `npm run docs:build`，或在前面加上 `npm run build`。
 
-Use Node 22.18 or newer. That is the floor VuePress `2.0.0-rc.31` declares, and
-the transitive tree (Vite 8, `@vueuse/core`) raises it well above Node 18. Older
-runtimes fail inside `npm install` before the theme is built.
+Node 请用 **22.18 或更新**。这是 VuePress `2.0.0-rc.31` 声明的下限，而传递依赖
+（Vite 8、`@vueuse/core`）实际要求更高。更旧的运行时会在 `npm install` 阶段就失败，
+主题根本来不及构建。
 
-> Deploy the branch that contains the theme. This repository's `main` branch
-> holds only a bootstrap commit, so a deploy that targets `main` fails on the
-> missing `package.json`. If the host reports `CNB not authorized`, the host has
-> no read access to the repository — connect it with a token or make the
-> repository public.
+> 部署包含主题的那个分支。本仓库的 `main` 分支现在是完整项目，直接部署 `main` 即可。
+> 若宿主报 `CNB not authorized`，说明宿主没有本仓库的读取权限 —— 用 token 连接，或把
+> 仓库设为公开。
 
-Per-host settings and the common static build failures are covered in
-[Deployment](./docs/guide/deployment.md).
+各宿主的配置方式与常见的静态构建失败原因，见[部署](./docs/guide/deployment.md)。
 
-## Localization
+## 多语言
 
-`docs/` and `test/i18n/` are both single-locale sites, but the theme is not. A
-nested locale keeps its own chrome, its own blog routes and its own posts —
-`postsDir` is resolved relative to the locale folder, and each locale only lists
-the posts that belong to it.
+`docs/` 与 `test/i18n/` 都是单语言站点，但主题不是。嵌套 locale 拥有自己的头部/侧边栏、
+自己的博客路由和自己的文章 —— `postsDir` 相对 locale 目录解析，每个 locale 只列出属于
+自己的文章。
 
 ```js
 theme: githubTheme({
-  navbar: [{ text: 'Guide', link: '/guide/' }],
+  navbar: [{ text: '指南', link: '/guide/' }],
   locales: {
-    '/zh/': {
-      selectLanguageText: '语言',
-      navbar: [{ text: '指南', link: '/zh/guide/' }],
+    '/en/': {
+      selectLanguageText: 'Language',
+      navbar: [{ text: 'Guide', link: '/en/guide/' }],
       blog: {
-        postsPath: '/zh/blog/',
-        tagsPath: '/zh/blog/tags/',
-        archivesPath: '/zh/blog/archives/',
+        postsPath: '/en/blog/',
+        tagsPath: '/en/blog/tags/',
+        archivesPath: '/en/blog/archives/',
       },
     },
   },
 })
 ```
 
-See [Locales](./docs/guide/i18n.md) for the full guide and the string table.
+完整说明与文案对照表见[多语言](./docs/guide/i18n.md)。
 
-## Development notes
+## 开发说明
 
-- The theme source lives in `src/`; `npm run build` copies it to `lib/`, which is
-  what gets published. There is no compilation step, because the sources are
-  plain ESM and `.vue` files that VuePress compiles at site build time.
-- `docs/` is a working VuePress site that consumes the theme from `lib/`. Both
-  `docs:dev` and `docs:build` run `node scripts/build.mjs` first, so the two
-  never see a stale or missing theme.
-- The markdown renderer nests heading text *inside* `.header-anchor`, so the
-  table of contents must not ignore that selector when reading titles.
-- Blog pages are generated in the `onInitialized` hook and pushed into
-  `app.pages`; `createPage` alone does not register a route.
-- Tag archive slugs are restricted to `[a-z0-9-]` (see `src/node/utils/slugify.js`).
-  VuePress resolves a page path with
-  `encodeURI(path.split('/').map(sanitizeFileName).join('/'))`, so a slug
-  containing `+`, `%` or non-ASCII characters produces a folder that the link
-  pointing at it can never reach. Tags that lose characters get a short hash
-  suffix so two tags cannot collapse onto one archive.
-- `resolveHref` resolves root-relative routes through VuePress' own
-  `inferRoutePath`, because a hand written rule gets `/guide/README.md` wrong:
-  that link is served at `/guide/`, not `/guide/README.html`. Pure anchors
-  (`#faq`), queries (`?q=1`) and relative links must pass through untouched, or
-  the link stops resolving.
-- The table of contents is built from the rendered DOM, which only exists on the
-  client, so `Layout` renders it inside `<ClientOnly>`. Rendering it on the
-  server emits an empty `<nav>` that the client then fills in — a hydration
-  mismatch. Its active entry is computed from the scroll position rather than an
-  `IntersectionObserver`, which only reports the headings currently on screen.
+- 主题源码在 `src/`；`npm run build` 把它复制到 `lib/`，发布的就是 `lib/`。没有编译
+  步骤，因为源码是纯 ESM 与 `.vue` 文件，由 VuePress 在站点构建时编译。
+- `docs/` 是一个可运行的 VuePress 站点，从 `lib/` 消费主题。`docs:dev` 与 `docs:build`
+  都会先跑 `node scripts/build.mjs`，所以永远不会读到过期或不存在的主题。
+- markdown 渲染器把标题文字嵌在 `.header-anchor` **内部**，所以读取标题时不能忽略这个
+  选择器。
+- 博客页面在 `onInitialized` 钩子里生成并 `app.pages.push` 注册；只调 `createPage`
+  不会注册路由。
+- 标签归档 slug 被限制在 `[a-z0-9-]`（见 `src/node/utils/slugify.js`）。VuePress 用
+  `encodeURI(path.split('/').map(sanitizeFileName).join('/'))` 解析页面路径，含 `+`、
+  `%` 或非 ASCII 的 slug 会生成一个链接永远到不了的目录。丢字符的标签会追加短哈希，
+  避免两个标签塌到同一个归档。
+- `resolveHref` 通过 VuePress 自己的 `inferRoutePath` 解析根相对路由：手写规则会把
+  `/guide/README.md` 处理错 —— 它实际服务于 `/guide/`，不是 `/guide/README.html`。
+  纯锚点（`#faq`）、查询串（`?q=1`）与相对链接必须原样透传，否则链接失效。
+- 页内目录由渲染后的 DOM 构建，而 DOM 只存在于客户端，所以 `Layout` 把它放在
+  `<ClientOnly>` 里。在服务端渲染会吐出一个空 `<nav>`、再由客户端填充 —— 那是
+  hydration 不一致。它的激活项按滚动位置计算，而不是用 `IntersectionObserver`
+  （后者只上报当前屏幕上的标题）。
 
-## Documentation
+## 文档索引
 
-| Page | What it covers |
+| 页面 | 内容 |
 | --- | --- |
-| [Guide](./docs/guide/README.md) | Overview and architecture |
-| [Getting started](./docs/guide/getting-started.md) | Install and configure |
-| [Using the theme](./docs/guide/usage.md) | A guided tour of every feature |
-| [Configuration](./docs/guide/configuration.md) | Every option, with types |
-| [Blog](./docs/guide/blog.md) | Posts, tags, archives, pagination |
-| [Locales](./docs/guide/i18n.md) | Multilingual sites |
-| [Deployment](./docs/guide/deployment.md) | Static hosts and common failures |
-| [Development](./docs/guide/development.md) | How the theme is built internally |
-| [Testing](./docs/guide/testing.md) | The four test layers |
+| [指南](./docs/guide/README.md) | 总览与架构 |
+| [快速开始](./docs/guide/getting-started.md) | 安装与配置 |
+| [使用文档](./docs/guide/usage.md) | 从第一页到成品站点的完整走查 |
+| [配置参考](./docs/guide/configuration.md) | 全部选项与类型 |
+| [博客](./docs/guide/blog.md) | 文章、标签、归档、分页 |
+| [搜索](./docs/guide/search.md) | 本地搜索索引与其选项 |
+| [多语言](./docs/guide/i18n.md) | 多语言站点与文案 |
+| [部署](./docs/guide/deployment.md) | 静态托管与常见失败 |
+| [开发文档](./docs/guide/development.md) | 主题内部是怎么搭起来的 |
+| [测试](./docs/guide/testing.md) | 四层测试与 fixture 站点 |
 
-## License
+## 许可证
 
 [MIT](./LICENSE)

@@ -1,66 +1,65 @@
-# Content
+# 内容组件
 
-## Cards
+## 卡片
 
-`WCard` accepts `title`, `subtitle`, `icon`, `image`, `link`, `footer` and a
-`horizontal` flag. `WCardList` is a grid wrapper: set `cols` to control the
-number of columns.
+`WCard` 接受 `title`、`subtitle`、`icon`、`image`、`link`、`footer`，以及
+`horizontal` 开关。`WCardList` 是网格容器：用 `cols` 控制列数。
 
 <WCardList :cols="3">
-  <WCard title="Blog" subtitle="Built in">
-  Collects posts from `/posts/`, sorts them by date and paginates the listing.
+  <WCard title="博客" subtitle="内置">
+  从 `/posts/` 收集文章，按日期排序并对列表分页。
   </WCard>
-  <WCard title="Search" subtitle="Local">
-  Indexes every page locally and ships a worker with the site.
+  <WCard title="搜索" subtitle="本地">
+  在本地索引每个页面，并随站点发布一个 worker。
   </WCard>
-  <WCard title="Home" subtitle="Frontmatter">
-  Hero, actions and features come from the page frontmatter.
+  <WCard title="首页" subtitle="Frontmatter">
+  Hero、actions 与特性网格都来自页面 frontmatter。
   </WCard>
 </WCardList>
 
 ```md
 <WCardList :cols="3">
-  <WCard title="Blog" subtitle="Built in">
-  Collects posts from <code>/posts/</code>.
+  <WCard title="博客" subtitle="内置">
+  从 <code>/posts/</code> 收集文章。
   </WCard>
 </WCardList>
 ```
 
-A card with a link renders as a router link:
+带链接的卡片渲染为 router link：
 
 <WCardList :cols="2">
-  <WCard title="Guide" subtitle="Start here" link="/guide/">
-  Install the theme and run the docs site.
+  <WCard title="指南" subtitle="从这里开始" link="/guide/">
+  安装主题并跑起文档站。
   </WCard>
-  <WCard title="Configuration" subtitle="Reference" link="/guide/configuration.md">
-  Every option the theme understands.
+  <WCard title="配置参考" subtitle="查阅" link="/guide/configuration.md">
+  主题理解的每一个选项。
   </WCard>
 </WCardList>
 
-## Steps
+## 步骤
 
-`WSteps` numbers its children. `start` shifts the starting number and `type`
-switches the marker style (`default` or `simple`).
+`WSteps` 会给子项编号。`start` 可以改变起始编号，`type` 切换标记样式（`default` 或
+`simple`）。
 
 <WSteps>
-<WStep title="Create the site">
-  Run `npm init vuepress` or add VuePress to an existing project.
+<WStep title="创建站点">
+  执行 `npm init vuepress`，或给已有项目加上 VuePress。
 </WStep>
-<WStep title="Install the theme">
+<WStep title="安装主题">
   `npm install vuepress-theme-github`
 </WStep>
-<WStep title="Configure">
-  Pass `githubTheme({ ... })` as the theme in `.vuepress/config.js`.
+<WStep title="配置">
+  在 `.vuepress/config.js` 里把 `githubTheme({ ... })` 作为主题传入。
 </WStep>
-<WStep title="Write">
-  Add markdown files and a `sidebar` config.
+<WStep title="写内容">
+  添加 markdown 文件与 `sidebar` 配置。
 </WStep>
 </WSteps>
 
-## Badges
+## 徽章
 
-`Badge` takes `text` and `type` (`tip`, `info`, `warning`, `danger`, `success`,
-`default`) plus `vertical` to control alignment.
+`Badge` 接受 `text` 与 `type`（`tip`、`info`、`warning`、`danger`、`success`、
+`default`），以及控制对齐的 `vertical`。
 
 <WBadgeGroup>
   <Badge text="tip" type="tip" />
@@ -71,13 +70,13 @@ switches the marker style (`default` or `simple`).
   <Badge text="default" type="default" />
 </WBadgeGroup>
 
-## Friend links
+## 友情链接
 
-`FriendLinks` renders a blogroll. Pass `items` as an array of `{ name, link,
-desc, avatar }`, or write them as a checkbox list in markdown and pass them in.
+`FriendLinks` 渲染一个友链列表。把 `items` 传成 `{ name, link, desc, avatar }` 数组，
+或者用打勾清单写在 markdown 里再传进去。
 
 <FriendLinks :items="[
-  { name: 'Vue', link: 'https://vuejs.org', desc: 'The Progressive JavaScript Framework' },
-  { name: 'VuePress', link: 'https://vuepress.vuejs.org', desc: 'Vue-powered static site generator' },
-  { name: 'Vite', link: 'https://vite.dev', desc: 'Next generation frontend tooling' },
+  { name: 'Vue', link: 'https://vuejs.org', desc: '渐进式 JavaScript 框架' },
+  { name: 'VuePress', link: 'https://vuepress.vuejs.org', desc: 'Vue 驱动的静态站点生成器' },
+  { name: 'Vite', link: 'https://vite.dev', desc: '下一代前端工具链' },
 ]" />

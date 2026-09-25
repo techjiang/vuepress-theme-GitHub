@@ -1,64 +1,59 @@
-# Blog
+# 博客
 
-The blog needs no page files. Everything is generated from the posts themselves.
+博客不需要你写任何页面文件，一切都从文章本身生成。
 
-## Posts
+## 文章
 
-Put markdown files under `posts/`. The directory name is configurable.
+把 markdown 文件放在 `posts/` 下。目录名可配置。
 
 ```yaml
 ---
-title: Hello, VuePress
+title: 你好，VuePress
 date: 2026-01-12
 tags:
   - vuepress
   - release
-excerpt: Why this theme exists.
+excerpt: 这个主题为什么存在。
 ---
 ```
 
-`date` is optional: when omitted the theme falls back to the git creation time of
-the file, so a post is never missing from the archive.
+`date` 可以省略：省略时主题回退到文件的 git 创建时间，所以文章永远不会从归档里消失。
 
-| Frontmatter | Type | Description |
+| Frontmatter | 类型 | 说明 |
 | --- | --- | --- |
-| `title` | `string` | Post title |
-| `date` | `string \| Date` | Publication date, used for sorting |
-| `tags` | `string \| string[]` | Tags, each one gets its own page |
-| `excerpt` | `string` | Summary shown in the listing |
-| `sticky` | `boolean \| number` | Pin the post, a number sets the order |
-| `blog` | `false` | Exclude the file from the blog |
+| `title` | `string` | 文章标题 |
+| `date` | `string \| Date` | 发布日期，用于排序 |
+| `tags` | `string \| string[]` | 标签，每个标签会得到一个页面 |
+| `excerpt` | `string` | 列表中展示的摘要 |
+| `sticky` | `boolean \| number` | 置顶，数字表示顺序 |
+| `blog` | `false` | 把该文件排除在博客之外 |
 
-Every post also shows an estimated reading time next to its date. The estimate
-is computed at build time (200 words per minute, CJK counted per character) and
-localised through `blog.readingTime`:
+每篇文章还会在日期旁显示预估阅读时间。估算在构建期完成（200 词/分钟，CJK 按字计），
+并通过 `blog.readingTime` 本地化：
 
 ```js
 blog: {
-  // `:minutes` is replaced with the count; the default is `:minutes min read`.
+  // `:minutes` 会被替换为数字；默认是 `:minutes min read`。
   readingTime: '预计阅读 :minutes 分钟',
 }
 ```
 
-## Generated pages
+## 生成的页面
 
-From your posts, the theme creates:
+主题会根据你的文章创建：
 
-- the listing at `blog.postsPath`, plus `/page/2/`, `/page/3/` … when pagination
-  is on
-- one page per tag under `blog.tagsPath`
-- the tag index at `blog.tagsPath`
-- the archives at `blog.archivesPath`, grouped by year and month
+- `blog.postsPath` 处的列表页，开启分页时还有 `/page/2/`、`/page/3/` …
+- `blog.tagsPath` 下每个标签一个页面
+- `blog.tagsPath` 处的标签总览
+- `blog.archivesPath` 处的归档，按年、按月分组
 
-Adding a navbar link to `/blog/` is all that is needed to expose it.
+在导航栏加一个指向 `/blog/` 的链接就能暴露它。
 
-Tag pages live at an ASCII slug derived from the tag: lowercase, spaces become
-`-`, and anything else is dropped. A tag that loses characters gets a short hash
-suffix (`C++` → `c-2ead0510`, `中文标签` → `tag-c42f0ba0`) so two different tags
-never collide. The rule is shared by the Node and client sides, which keeps the
-generated folder and the link pointing at it in agreement.
+标签页位于由标签推导出的 ASCII slug：转小写、空格变 `-`，其余字符丢弃。丢字符的标签
+会追加短哈希（`C++` → `c-2ead0510`、`中文标签` → `tag-c42f0ba0`），保证两个不同标签
+永不撞车。这条规则由 Node 与客户端共用，所以生成的目录和指向它的链接始终一致。
 
-## Options
+## 选项
 
 ```js
 theme: githubTheme({
@@ -69,47 +64,45 @@ theme: githubTheme({
     archivesPath: '/blog/archives/',
     perPage: 4,
     pagination: true,
-    title: 'Blog',
-    intro: 'Notes on building this theme.',
+    title: '博客',
+    intro: '关于这个主题的一些笔记。',
   },
 })
 ```
 
-| Option | Default | Description |
+| 选项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `postsDir` | `posts` | Directory the posts are read from |
-| `postsPath` | `/blog/` | Route of the generated listing |
-| `tagsPath` | `/blog/tags/` | Route of the tag pages |
-| `archivesPath` | `/blog/archives/` | Route of the archives |
-| `perPage` | `12` | Posts per listing page |
-| `pagination` | `true` | Split the listing into pages |
-| `title` | `Blog` | Heading of the listing |
-| `intro` | `''` | Paragraph under the heading |
-| `readingTime` | `:minutes min read` | Label next to a post's date |
+| `postsDir` | `posts` | 读取文章的目录 |
+| `postsPath` | `/blog/` | 生成的列表路由 |
+| `tagsPath` | `/blog/tags/` | 标签页路由 |
+| `archivesPath` | `/blog/archives/` | 归档路由 |
+| `perPage` | `12` | 列表每页文章数 |
+| `pagination` | `true` | 是否把列表分页 |
+| `title` | `Blog` | 列表标题 |
+| `intro` | `''` | 标题下方的段落 |
+| `readingTime` | `:minutes min read` | 日期旁的阅读时间文案 |
 
-Disable the whole blog with `blog: false`.
+用 `blog: false` 整体关闭博客。
 
-<WNote type="warning" title="Two locales, one posts folder">
-  `postsDir` is relative to the locale folder, so `posts` under `/zh/` means
-  `zh/posts/`. Pointing two locales at the *same* folder makes each one list the
-  other's posts and generate archives for the other's tags; the theme prints a
-  warning at build time rather than failing, because a single shared folder is a
-  legitimate, if unusual, setup.
+<WNote type="warning" title="两个 locale，一个文章目录">
+  `postsDir` 相对 locale 目录解析，所以 `/zh/` 下的 `posts` 指的是 `zh/posts/`。
+  把两个 locale 指向**同一个**目录，会让彼此互相收录对方的文章、并给对方语言的标签生成
+  归档；主题在构建期打印一条告警而不是失败，因为共享单一目录虽然少见，但也是合法用法。
 </WNote>
 
-## Views
+## 视图
 
-The theme registers a single layout and picks the blog view from the frontmatter,
-so every generated page keeps the same shell — navbar, footer, sidebar.
+主题只注册一个布局，靠 frontmatter 选择博客视图，所以每个生成页面都保持同一套外壳
+—— 导航栏、页脚、侧边栏。
 
-| `blogView` | Renders |
+| `blogView` | 渲染 |
 | --- | --- |
-| `blog` | The paginated post listing |
-| `tag` | Posts carrying the tag in the route |
-| `tags` | All tags with counts |
-| `archives` | Posts grouped by year and month |
+| `blog` | 分页的文章列表 |
+| `tag` | 路由中标签对应的文章 |
+| `tags` | 所有标签及数量 |
+| `archives` | 按年、按月分组的文章 |
 
-Set it on any page of your own to reuse one of the views:
+在你自己的页面上设置它，即可复用某个视图：
 
 ```yaml
 ---
@@ -117,10 +110,9 @@ blogView: archives
 ---
 ```
 
-## Components
+## 组件
 
-`GithubPostList` and `GithubPostItem` are exported by the theme, so a custom page
-can render a listing of its own:
+`GithubPostList` 与 `GithubPostItem` 由主题导出，自定义页面可以渲染自己的列表：
 
 ```vue
 <script setup>

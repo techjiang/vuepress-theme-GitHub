@@ -16,6 +16,9 @@ export const DEFAULT_LOCALE_DATA = {
   tocTitle: 'On this page',
   pageNavPrev: 'Previous',
   pageNavNext: 'Next',
+  siteNavLabel: 'Site navigation',
+  pageNavLabel: 'Page navigation',
+  openRepoLabel: 'Open {host} repository',
   tags: 'Tags',
   skipToContent: 'Skip to content',
   blog: {

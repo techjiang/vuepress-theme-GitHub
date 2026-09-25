@@ -1,42 +1,39 @@
-# Components
+# 组件
 
-Every component below is registered globally by the theme. There is nothing to
-import and nothing to register.
+下面每个组件都由主题全局注册，无需 import，也无需注册。
 
-## Layout components
+## 布局组件
 
-| Component | Global | Purpose |
+| 组件 | 全局 | 用途 |
 | --- | --- | --- |
-| `GithubNavbar` | no | Sticky header: brand, navbar links, repo button, color mode toggle |
-| `GithubSidebar` | yes | Multi-level sidebar with collapsible groups, or the mobile drawer |
-| `GithubToc` | yes | Right hand table of contents, nested and following the scroll position |
-| `GithubPageNav` | no | Previous / next links, ordered by the sidebar |
-| `GithubPageMeta` | no | Edit link, last updated time, contributor avatars |
-| `GithubFooter` | no | Site footer, driven by the `footer` option |
+| `GithubNavbar` | 否 | 吸顶头部：品牌、导航链接、仓库按钮、配色切换 |
+| `GithubSidebar` | 是 | 多级侧边栏，或移动端抽屉 |
+| `GithubToc` | 是 | 右侧页内目录，嵌套并跟随滚动位置 |
+| `GithubPageNav` | 否 | 上一页/下一页，按侧边栏顺序 |
+| `GithubPageMeta` | 否 | 编辑链接、更新时间、贡献者头像 |
+| `GithubFooter` | 否 | 站点页脚，由 `footer` 选项驱动 |
 
-These are composed by the layouts and rarely need to be used by hand. The
-sidebar and the table of contents are registered anyway, because a site that
-renders its own layout usually wants them.
+这些组件由布局组合而成，很少需要手工使用。侧边栏与页内目录仍然注册为全局，因为自己
+写布局的站点通常需要它们。
 
-## Content components
+## 内容组件
 
-| Component | Purpose |
+| 组件 | 用途 |
 | --- | --- |
-| [`WCard`](/components/content.md#cards) | Content card with optional image, icon and link |
-| [`WCardList`](/components/content.md#cards) | Grid wrapper that lays out cards |
-| [`WSteps` / `WStep`](/components/content.md#steps) | Numbered walkthrough |
-| [`Badge`](/components/content.md#badges) | Inline status badge |
-| [`FriendLinks`](/components/content.md#friend-links) | Blogroll grid |
-| [`WNote`](/components/containers.md#notes) | Callout for info / tip / warning / danger |
-| [`WDetails`](/components/containers.md#details) | Collapsible section |
-| [`WRepoCard`](/components/containers.md#repository-card) | GitHub-style repository card |
-| [`WMark`](/components/containers.md#mark) | Highlighted inline text |
+| [`WCard`](/components/content.md#卡片) | 内容卡片，可选图片、图标与链接 |
+| [`WCardList`](/components/content.md#卡片) | 排布卡片的网格容器 |
+| [`WSteps` / `WStep`](/components/content.md#步骤) | 带编号的走查 |
+| [`Badge`](/components/content.md#徽章) | 行内状态徽章 |
+| [`FriendLinks`](/components/content.md#友情链接) | 友链网格 |
+| [`WNote`](/components/containers.md#提示块) | info / tip / warning / danger 提示块 |
+| [`WDetails`](/components/containers.md#折叠块) | 可折叠区块 |
+| [`WRepoCard`](/components/containers.md#仓库卡片) | GitHub 风格仓库卡片 |
+| [`WMark`](/components/containers.md#高亮) | 行内高亮文字 |
 
-## Importing instead of using globally
+## 用 import 代替全局使用
 
-The theme registers the content components above. The blocks the layouts are
-built from — the shell, the blog views, the home view — are *not* global, so a
-site can compose a layout of its own without colliding with them:
+主题注册了上面的内容组件。而布局所依赖的块 —— 外壳、博客视图、首页视图 —— **不是**
+全局的，这样站点可以自己组合布局而不与它们冲突：
 
 ```vue
 <script setup>
@@ -44,8 +41,7 @@ import { GithubSidebar, GithubToc, GithubPostList } from 'vuepress-theme-github/
 </script>
 ```
 
-`GithubPostList` also takes a `posts` prop, so a custom listing can render a
-subset:
+`GithubPostList` 还接受 `posts` prop，所以自定义列表可以只渲染一部分：
 
 ```vue
 <script setup>
@@ -59,21 +55,20 @@ const posts = usePosts()
 </template>
 ```
 
-| Export group | Registered globally? |
+| 导出分组 | 是否全局注册 |
 | --- | --- |
-| Content components (`WCard`, `WNote`, …) | Yes |
-| `GithubSidebar`, `GithubToc` | Yes — a custom layout composes them |
-| Page blocks (`GithubNavbar`, `GithubPage`, …) | No — import them |
-| Blog views (`GithubPostListLayout`, …) | No — selected by `blogView` frontmatter |
-| Home blocks (`GithubHome`, …) | No — selected by `home: true` |
+| 内容组件（`WCard`、`WNote` …） | 是 |
+| `GithubSidebar`、`GithubToc` | 是 —— 自定义布局会组合它们 |
+| 页面块（`GithubNavbar`、`GithubPage` …） | 否 —— 需要 import |
+| 博客视图（`GithubPostListLayout` …） | 否 —— 由 `blogView` frontmatter 选择 |
+| 首页块（`GithubHome` …） | 否 —— 由 `home: true` 选择 |
 
-## Markdown styling
+## Markdown 排版
 
-Everything markdown can produce is styled to match GitHub: headings with
-underline rules, striped tables, fenced code blocks, task lists and `<kbd>`.
+markdown 能产生的一切都按 GitHub 的风格排版：标题带下划线、条纹表格、围栏代码块、任务
+列表与 `<kbd>`。
 
-Inline `code` picks up the neutral muted background, while fenced blocks use the
-subtle canvas background — the block style resets the inline padding so the two
-never collide.
+行内 `code` 使用中性的弱化背景，围栏代码块使用更淡的画布背景 —— 代码块样式重置了行内
+内边距，两者不会打架。
 
-<kbd>Ctrl</kbd> + <kbd>C</kbd> is rendered from `<kbd>`.
+<kbd>Ctrl</kbd> + <kbd>C</kbd> 由 `<kbd>` 渲染而来。

@@ -1,14 +1,14 @@
-# Getting started
+# 快速开始
 
-## Install
+## 安装
 
 ```bash
 npm install vuepress@2.0.0-rc.31 vuepress-theme-github
 ```
 
-`vuepress` is a peer dependency. The theme is tested against `2.0.0-rc.31`.
+`vuepress` 是 peerDependency。主题针对 `2.0.0-rc.31` 测试。
 
-## Configure
+## 配置
 
 ```js
 // docs/.vuepress/config.js
@@ -18,12 +18,12 @@ import { githubTheme } from 'vuepress-theme-github'
 
 export default defineUserConfig({
   bundler: viteBundler(),
-  title: 'My project',
+  title: '我的项目',
   theme: githubTheme({
     repo: 'https://github.com/you/your-repo',
     navbar: [
-      { text: 'Guide', link: '/guide/' },
-      { text: 'Blog', link: '/blog/' },
+      { text: '指南', link: '/guide/' },
+      { text: '博客', link: '/blog/' },
     ],
     sidebar: {
       '/guide/': ['/guide/README.md', '/guide/setup.md'],
@@ -32,40 +32,39 @@ export default defineUserConfig({
 })
 ```
 
-## Commands
+## 命令
 
 ```bash
-npm run docs:dev     # build the theme, then start the dev server
-npm run docs:build   # build the theme, then the production site
+npm run docs:dev     # 构建主题，然后启动 dev server
+npm run docs:build   # 构建主题，然后构建生产站点
 ```
 
-## Directory layout
+## 目录结构
 
 ```
 docs/
 ├── .vuepress/
 │   └── config.js
-├── posts/            # blog posts, one markdown file each
+├── posts/            # 博客文章，一篇一个 markdown 文件
 ├── guide/
 │   └── README.md
-└── README.md         # home page (set `home: true` in frontmatter)
+└── README.md         # 首页（frontmatter 里写 `home: true`）
 ```
 
-Pages under `posts/` are picked up automatically: the theme generates the blog
-index, one page per tag, the tag index and the archives. See
-[Blog](/guide/blog.md).
+`posts/` 下的页面会被自动收集：主题生成博客列表、每个标签一个页面、标签总览与归档。
+见[博客](/guide/blog.md)。
 
 <WSteps>
-<WStep title="Install the package">
-Add `vuepress` and `vuepress-theme-github`.
+<WStep title="安装依赖">
+加入 `vuepress` 与 `vuepress-theme-github`。
 </WStep>
-<WStep title="Create the config">
-Point `.vuepress/config.js` at `githubTheme`.
+<WStep title="创建配置">
+把 `.vuepress/config.js` 指向 `githubTheme`。
 </WStep>
-<WStep title="Add content">
-Write markdown. Set `home: true` on the landing page.
+<WStep title="添加内容">
+写 markdown。落地页设置 `home: true`。
 </WStep>
-<WStep title="Run the dev server">
+<WStep title="启动 dev server">
 `vuepress dev docs`
 </WStep>
 </WSteps>

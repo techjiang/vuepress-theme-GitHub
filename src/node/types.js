@@ -17,6 +17,9 @@
  * @property {string} pageNavPrev
  * @property {string} pageNavNext
  * @property {string} skipToContent
+ * @property {string} siteNavLabel
+ * @property {string} pageNavLabel
+ * @property {string} openRepoLabel `Open {host} repository`
  */
 
 /**

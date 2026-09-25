@@ -3,9 +3,9 @@ import { defineUserConfig } from 'vuepress'
 import { githubTheme } from '../../lib/node/index.js'
 
 export default defineUserConfig({
-  lang: 'en-US',
+  lang: 'zh-CN',
   title: 'vuepress-theme-GitHub',
-  description: 'A GitHub-style theme for VuePress 2',
+  description: '一个仿 GitHub 风格的 VuePress 2 主题',
   bundler: viteBundler(),
   head: [['meta', { name: 'theme-color', content: '#0969da' }]],
   theme: githubTheme({
@@ -23,26 +23,26 @@ export default defineUserConfig({
     },
 
     navbar: [
-      { text: 'Guide', link: '/guide/' },
+      { text: '指南', link: '/guide/' },
       {
-        text: 'Components',
+        text: '组件',
         children: [
-          { text: 'Overview', link: '/components/' },
-          { text: 'Content', link: '/components/content.md' },
-          { text: 'Containers', link: '/components/containers.md' },
+          { text: '总览', link: '/components/' },
+          { text: '内容组件', link: '/components/content.md' },
+          { text: '容器组件', link: '/components/containers.md' },
         ],
       },
-      { text: 'Blog', link: '/blog/' },
+      { text: '博客', link: '/blog/' },
     ],
 
     sidebar: {
       '/guide/': [
         {
-          text: 'Introduction',
+          text: '介绍',
           children: ['/guide/README.md', '/guide/getting-started.md'],
         },
         {
-          text: 'Reference',
+          text: '参考',
           children: [
             '/guide/usage.md',
             '/guide/configuration.md',
@@ -53,13 +53,13 @@ export default defineUserConfig({
           ],
         },
         {
-          text: 'Contributing',
+          text: '参与开发',
           children: ['/guide/development.md', '/guide/testing.md'],
         },
       ],
       '/components/': [
         {
-          text: 'Components',
+          text: '组件',
           children: [
             '/components/README.md',
             '/components/content.md',
@@ -69,18 +69,54 @@ export default defineUserConfig({
       ],
     },
 
+    // 站点外壳的全部文案都走中文，与文档语言保持一致。
+    selectLanguageName: '简体中文',
+    selectLanguageText: '语言',
+    selectLanguageAriaLabel: '选择语言',
+    editLinkText: '在 GitHub 上编辑此页',
+    lastUpdatedText: '最后更新',
+    contributorsText: '贡献者',
+    notFound: ['这里什么都没有。', '你是怎么走到这儿的？'],
+    backToTop: '返回顶部',
+    search: '搜索',
+    searchPlaceholder: '搜索文档',
+    searchEmpty: '没有找到结果',
+    toggleColorMode: '切换配色',
+    toggleSidebar: '切换导航',
+    sidebarLabel: '文档导航',
+    tocTitle: '本页目录',
+    skipToContent: '跳到正文',
+    pageNavPrev: '上一页',
+    pageNavNext: '下一页',
+    siteNavLabel: '站点导航',
+    pageNavLabel: '翻页导航',
+    openRepoLabel: '在 {host} 上查看仓库',
+
     blog: {
       postsDir: 'posts',
       postsPath: '/blog/',
       tagsPath: '/blog/tags/',
       archivesPath: '/blog/archives/',
       perPage: 4,
-      title: 'Blog',
-      intro: 'Notes on building this theme.',
+      title: '博客',
+      intro: '关于这个主题的一些笔记。',
+      posts: '文章',
+      tags: '标签',
+      archives: '归档',
+      allTags: '全部标签',
+      taggedWith: '标签',
+      noPosts: '还没有文章。',
+      readMore: '阅读全文',
+      publishedAt: '发布于',
+      backToBlog: '返回博客',
+      prevPage: '更新的文章',
+      nextPage: '更早的文章',
+      readingTime: '预计阅读 :minutes 分钟',
+      toc: '本页目录',
     },
 
     footer: {
-      message: 'Released under the MIT License.',
+      message: '基于 MIT 许可证发布。',
       copyright: 'Copyright © 2026 vuepress-theme-GitHub',
     },
   }),
