@@ -12,8 +12,8 @@ export default defineUserConfig({
     ['link', { rel: 'icon', type: 'image/png', href: '/images/logo-favicon.png' }],
   ],
   theme: githubTheme({
-    hostname: 'https://example.com',
-    repo: 'https://github.com/example/vuepress-theme-github',
+    hostname: 'https://vuepress-theme-github.pages.dev',
+    repo: 'https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub',
     docsDir: 'docs',
     docsBranch: 'main',
     logo: '/images/logo.png',
@@ -58,7 +58,7 @@ export default defineUserConfig({
         },
         {
           text: '参与开发',
-          children: ['/guide/development.md', '/guide/testing.md'],
+          children: ['/guide/development.md', '/guide/testing.md', '/guide/releasing.md'],
         },
       ],
       '/about/': [
