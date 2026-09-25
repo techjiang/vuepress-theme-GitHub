@@ -1,12 +1,15 @@
 /**
  * Unit tests for the theme's pure helpers.
  *
- * These cover the two classes of bug that are invisible in a build log: links
- * normalised into URLs that do not exist, and helpers that only happen to work
- * for ASCII input. Run with `npm test`.
+ * These cover the classes of bug that stay invisible in a build log: links
+ * normalised into URLs that do not exist, helpers that only happen to work for
+ * ASCII input, and locale handling that silently mixes two languages together.
+ * Run with `npm test`.
  */
 import assert from 'node:assert/strict'
 import { slugify } from '../src/node/utils/slugify.js'
+import { isPostPage, normalizeSticky, resolvePostsDir, toTimestamp } from '../src/node/utils/collectPosts.js'
+import { localeOf } from '../src/client/utils/localeOf.js'
 import { resolveHref } from '../src/client/utils/resolveHref.js'
 import {
   isActiveItem,
@@ -22,12 +25,26 @@ const cases = []
 const test = (name, fn) => cases.push([name, fn])
 const eq = (actual, expected, message) =>
   assert.deepStrictEqual(actual, expected, message)
+const ok = (value, message) => assert.ok(value, message)
 
 test('resolveHref keeps markdown and directory links routing correctly', () => {
   eq(resolveHref('/guide/a.md'), '/guide/a.html')
   eq(resolveHref('/guide'), '/guide/')
+  eq(resolveHref('/guide/'), '/guide/')
   eq(resolveHref('/guide/a.md#x'), '/guide/a.html#x')
   eq(resolveHref('/guide/?q=1'), '/guide/?q=1')
+  eq(resolveHref('/guide?q=1'), '/guide/?q=1')
+  // An explicit extension is a file and keeps it.
+  eq(resolveHref('/guide/a.html'), '/guide/a.html')
+})
+
+test('resolveHref maps README and index onto the directory route', () => {
+  // `/guide/README.md` is served at `/guide/`; guessing `/guide/README.html`
+  // links to a page the build never created.
+  eq(resolveHref('/guide/README.md'), '/guide/')
+  eq(resolveHref('/guide/index.md'), '/guide/')
+  eq(resolveHref('/README.md'), '/')
+  eq(resolveHref('/guide/README.md#install'), '/guide/#install')
 })
 
 test('resolveHref leaves anchors, queries and external links alone', () => {
@@ -114,6 +131,61 @@ test('slugify produces slugs VuePress keeps verbatim', () => {
   eq(slugify('C++') === slugify('c'), false)
   // The same tag always maps to the same slug.
   eq(slugify('Multi Word Tag'), slugify('multi word tag'))
+})
+
+test('localeOf keeps a nested locale apart from the root', () => {
+  const localePaths = ['/', '/zh/']
+
+  // Both paths start with `/`, so a plain `startsWith` would call the root post
+  // Chinese and put it in both listings.
+  eq(localeOf('/posts/a.html', localePaths), '/')
+  eq(localeOf('/zh/posts/a.html', localePaths), '/zh/')
+  eq(localeOf('/blog/', localePaths), '/')
+  eq(localeOf('/zh/blog/', localePaths), '/zh/')
+  // Longer prefixes win, so `/zh/` is not swallowed by `/`.
+  eq(localeOf('/zh/', localePaths), '/zh/')
+  eq(localeOf('/posts/a.html', ['/']), '/')
+})
+
+test('resolvePostsDir is relative to the locale folder', () => {
+  // `postsDir: 'posts'` under `/zh/` means `zh/posts/`, which is the file path
+  // VuePress reports for those pages.
+  eq(resolvePostsDir('posts', '/'), 'posts')
+  eq(resolvePostsDir('posts', '/zh/'), 'zh/posts')
+  eq(resolvePostsDir('blog', '/zh/'), 'zh/blog')
+})
+
+test('isPostPage accepts posts, rejects generated and opted out pages', () => {
+  ok(isPostPage({ filePathRelative: 'posts/a.md', frontmatter: {} }, 'posts'))
+  ok(isPostPage({ filePathRelative: 'posts/a.md', frontmatter: { tags: ['x'] } }, 'posts'))
+
+  // An explicit opt out.
+  eq(isPostPage({ filePathRelative: 'posts/a.md', frontmatter: { blog: false } }, 'posts'), false)
+  // A landing page that happens to live under the posts folder.
+  eq(isPostPage({ filePathRelative: 'posts/a.md', frontmatter: { home: true } }, 'posts'), false)
+  // A page this theme generated: without this a rebuild would collect its own
+  // generated listings as posts.
+  eq(isPostPage({ filePathRelative: 'posts/a.md', frontmatter: { blogView: 'blog' } }, 'posts'), false)
+  // Outside the posts folder.
+  eq(isPostPage({ filePathRelative: 'guide/a.md', frontmatter: {} }, 'posts'), false)
+  eq(isPostPage({ filePathRelative: null, frontmatter: {} }, 'posts'), false)
+})
+
+test('post metadata is normalised before it reaches the client', () => {
+  // Dates become numeric timestamps so client and server sort identically.
+  eq(toTimestamp('2026-01-12'), Date.UTC(2026, 0, 12))
+  eq(typeof toTimestamp('2026-01-12'), 'number')
+  eq(toTimestamp(undefined), 0)
+  eq(toTimestamp('not a date'), 0)
+  eq(toTimestamp(''), 0)
+
+  // Sticky is coerced to a number so the comparator stays a subtraction.
+  eq(normalizeSticky(true), 1)
+  eq(normalizeSticky(3), 3)
+  eq(normalizeSticky('3'), 3)
+  eq(normalizeSticky(false), 0)
+  eq(normalizeSticky(undefined), 0)
+  eq(normalizeSticky('yes'), 0)
 })
 
 for (const [name, fn] of cases) {

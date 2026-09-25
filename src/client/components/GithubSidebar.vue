@@ -10,7 +10,10 @@ defineProps({
 </script>
 
 <template>
-  <aside class="github-sidebar">
+  <aside
+    id="github-sidebar"
+    class="github-sidebar"
+  >
     <nav
       class="github-sidebar-nav"
       aria-label="Sidebar navigation"

@@ -1,24 +1,9 @@
 <script setup>
-import { useEventListener, useToggle } from '@vueuse/core'
-import { onMounted, ref, watch } from 'vue'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
+import { useBackToTop } from '../composables/useBackToTop.js'
 
 const themeLocale = useThemeLocaleData()
-
-// Nothing below may touch `window` while the layout renders on the server, so
-// the scroll position is a plain ref that only the client keeps up to date.
-const y = ref(0)
-
-const [isVisible, setVisible] = useToggle(false)
-
-watch(y, (value) => setVisible(value > 320))
-
-// Registered inside `onMounted` so nothing touches `window` during SSR, and
-// disposed with the component instead of leaking on every route change.
-onMounted(() => {
-  useEventListener(window, 'scroll', () => { y.value = window.scrollY }, { passive: true })
-  y.value = window.scrollY
-})
+const { isVisible, scrollToTop } = useBackToTop()
 </script>
 
 <template>
@@ -47,13 +32,3 @@ onMounted(() => {
     </Transition>
   </ClientOnly>
 </template>
-
-<script>
-export default {
-  methods: {
-    scrollToTop() {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    },
-  },
-}
-</script>

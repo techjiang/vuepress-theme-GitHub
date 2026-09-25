@@ -14,9 +14,10 @@ export default [
     ignores: [
       'lib/**',
       'node_modules/**',
-      'docs/.vuepress/.cache/**',
-      'docs/.vuepress/.temp/**',
-      'docs/.vuepress/dist/**',
+      // VuePress build output, for the docs site and for `test/` fixtures.
+      '**/.vuepress/.cache/**',
+      '**/.vuepress/.temp/**',
+      '**/.vuepress/dist/**',
     ],
   },
   js.configs.recommended,
@@ -46,5 +47,10 @@ export default [
       // boundary without failing the build on content the author controls.
       'vue/no-v-html': 'warn',
     },
+  },
+  {
+    // `scripts/test-build.mjs` uses `execFileSync` to drive the real CLI.
+    files: ['scripts/**'],
+    languageOptions: { globals: { ...globals.node } },
   },
 ]

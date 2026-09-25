@@ -11,6 +11,7 @@ tree on the left, a readme in the middle, and a table of contents on the right.
 | Blog | Post list, tag pages, archives, pagination |
 | Home | Frontmatter-driven hero, actions and features |
 | Components | `WCard`, `WSteps`, `Badge`, `FriendLinks`, `WNote`, `WRepoCard` |
+| Locales | Per-locale chrome, per-locale blogs, translated UI strings |
 
 ## Sections
 
@@ -18,6 +19,8 @@ tree on the left, a readme in the middle, and a table of contents on the right.
 - [Configuration](/guide/configuration.md) — every option the theme understands
 - [Blog](/guide/blog.md) — how posts become listings, tags and archives
 - [Search](/guide/search.md) — the local search index and its options
+- [Locales](/guide/i18n.md) — multilingual sites and translated chrome
+- [Testing](/guide/testing.md) — the four test layers and the fixture site
 
 ## Architecture
 

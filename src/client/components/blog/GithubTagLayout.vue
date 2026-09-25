@@ -1,21 +1,22 @@
 <script setup>
-import { useRoute } from 'vuepress/client'
 import { computed } from 'vue'
+import { useRoutePath } from 'vuepress/client'
 import GithubListItemLayout from './GithubListItemLayout.vue'
-import { slugifyTag, useTagPosts, useTags } from '../../composables/useBlog.js'
+import { slugifyTag, useBlogPaths, useTagPosts, useTags } from '../../composables/useBlog.js'
 import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
-const route = useRoute()
 const themeLocale = useThemeLocaleData()
+const paths = useBlogPaths()
 const tags = useTags()
+const routePath = useRoutePath()
 
+// The route segment *is* the slug, so it is read once and matched with the same
+// helper the links are built with. Anything else (decoding, dashes for spaces)
+// would let the heading disagree with the link that produced the page.
 const currentTag = computed(() => {
-  const parts = route.path.replace(/\/$/u, '').split('/')
-  const slug = parts[parts.length - 1] ?? ''
-  return (
-    tags.value.find(({ name }) => slugifyTag(name) === slug)?.name ??
-    decodeURIComponent(slug.replace(/-/gu, ' '))
-  )
+  const segments = routePath.value.replace(/\/$/u, '').split('/')
+  const slug = segments[segments.length - 1] ?? ''
+  return tags.value.find(({ name }) => slugifyTag(name) === slug)?.name ?? slug
 })
 
 const posts = useTagPosts(currentTag)
@@ -23,20 +24,13 @@ const posts = useTagPosts(currentTag)
 
 <template>
   <div class="github-blog">
-    <header class="github-blog-header">
-      <p class="github-blog-kicker">
-        {{ themeLocale.blog?.taggedWith ?? 'Tagged with' }}
-      </p>
-      <h1 class="github-blog-title">
-        {{ currentTag }}
-      </h1>
-      <RouterLink
-        class="github-blog-back"
-        :to="themeLocale.blog?.tagsPath ?? '/blog/tags/'"
-      >
-        ← {{ themeLocale.blog?.allTags ?? 'All tags' }}
+    <nav class="github-blog-breadcrumb">
+      <RouterLink :to="paths.tagsPath">
+        {{ themeLocale.blog?.allTags ?? 'All tags' }}
       </RouterLink>
-    </header>
+      <span aria-hidden="true">/</span>
+      <span>{{ currentTag }}</span>
+    </nav>
 
     <GithubListItemLayout :items="posts" />
   </div>

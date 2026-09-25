@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { slugifyTag } from '../../composables/useBlog.js'
-import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
+import { slugifyTag, useBlogPaths } from '../../composables/useBlog.js'
 
 const props = defineProps({
   tag: {
@@ -14,12 +13,9 @@ const props = defineProps({
   },
 })
 
-const themeLocale = useThemeLocaleData()
+const paths = useBlogPaths()
 
-const to = computed(() => {
-  const base = themeLocale.value.blog?.tagsPath ?? '/blog/tags/'
-  return `${base.replace(/\/$/u, '')}/${slugifyTag(props.tag)}/`
-})
+const to = computed(() => `${paths.value.tagsPath.replace(/\/$/u, '')}/${slugifyTag(props.tag)}/`)
 </script>
 
 <template>

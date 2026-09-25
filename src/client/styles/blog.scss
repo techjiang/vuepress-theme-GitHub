@@ -1,13 +1,8 @@
 .github-blog {
-  max-width: var(--github-content-width);
   min-width: 0;
 }
 
 @media (max-width: 960px) {
-  .github-blog {
-    max-width: 100%;
-  }
-
   .github-pagination {
     flex-wrap: wrap;
     gap: 8px;
@@ -18,6 +13,24 @@
   margin-bottom: 24px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--github-border-muted);
+}
+
+// Tag page breadcrumb: `All tags / <current>`.
+.github-blog-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--github-fg-muted);
+  font-size: 13px;
+
+  a {
+    color: var(--github-fg-muted);
+
+    &:hover {
+      color: var(--github-accent-fg);
+    }
+  }
 }
 
 .github-blog-kicker {
@@ -35,7 +48,11 @@
   font-weight: 600;
 }
 
-.github-blog-intro,
+.github-blog-intro {
+  margin: 0 0 24px;
+  color: var(--github-fg-muted);
+}
+
 .github-blog-empty {
   margin: 8px 0 0;
   color: var(--github-fg-muted);
@@ -93,6 +110,14 @@
 
   .github-post-title {
     font-size: 16px;
+  }
+}
+
+.github-post-list.compact-list {
+  margin: 4px 0 0;
+
+  .github-post-item:last-child {
+    border-bottom: 0;
   }
 }
 

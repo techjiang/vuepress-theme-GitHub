@@ -11,6 +11,12 @@ export const DEFAULT_LOCALE_DATA = {
   searchPlaceholder: 'Search',
   searchEmpty: 'No results found',
   toggleColorMode: 'Toggle color mode',
+  toggleSidebar: 'Toggle sidebar',
+  tocTitle: 'On this page',
+  pageNavPrev: 'Previous',
+  pageNavNext: 'Next',
+  tags: 'Tags',
+  skipToContent: 'Skip to content',
   blog: {
     title: 'Blog',
     intro: '',
@@ -52,7 +58,6 @@ const DEFAULT_LOCALE_OPTIONS = {
   toggleColorMode: true,
   search: true,
 
-  home: '/',
 
   blog: {
     postsDir: 'posts',
@@ -65,6 +70,13 @@ const DEFAULT_LOCALE_OPTIONS = {
 
   footer: null,
   locales: {},
+}
+
+/** Heading levels are 1-6; anything else is not a depth. */
+const clampDepth = (value) => {
+  const depth = Number(value ?? DEFAULT_LOCALE_OPTIONS.sidebarDepth)
+  if (!Number.isFinite(depth)) return DEFAULT_LOCALE_OPTIONS.sidebarDepth
+  return Math.min(6, Math.max(1, Math.trunc(depth)))
 }
 
 /**
@@ -80,11 +92,16 @@ export const assignDefaultLocaleOptions = (options = {}) => {
 
   const withDefaults = (value) => {
     const blog = { ...DEFAULT_LOCALE_OPTIONS.blog, ...value?.blog }
+
     return {
       ...DEFAULT_LOCALE_OPTIONS,
       ...DEFAULT_LOCALE_DATA,
       ...value,
-      blog,
+      // Guard the two numbers the layout indexes with: a bad value here would
+      // only show up as a broken table of contents or an empty listing at
+      // render time.
+      sidebarDepth: clampDepth(value?.sidebarDepth),
+      blog: { ...blog, perPage: Math.max(1, Number(blog.perPage ?? 12) || 1) },
     }
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "vuepress-theme-github",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A standalone GitHub-style theme for VuePress 2 — docs, blog and components built on GitHub Primer.",
   "keywords": [
     "vuepress",
@@ -33,6 +33,9 @@
     "build": "node scripts/build.mjs",
     "clean": "node scripts/clean.mjs",
     "test": "node scripts/test.mjs",
+    "test:build": "npm run build && node scripts/test-build.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:all": "npm run lint && npm run test && npm run test:build && npm run test:browser",
     "lint": "eslint .",
     "docs:dev": "vuepress dev docs",
     "docs:build": "vuepress build docs",
@@ -50,6 +53,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^15.15.0",
+    "playwright": "^1.56.1",
     "sass": "^1.77.8",
     "vue-eslint-parser": "^10.4.1",
     "vuepress": "2.0.0-rc.31"

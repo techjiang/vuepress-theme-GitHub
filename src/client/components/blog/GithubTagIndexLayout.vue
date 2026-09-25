@@ -1,25 +1,28 @@
 <script setup>
 import { computed } from 'vue'
-import { slugifyTag, useTags } from '../../composables/useBlog.js'
+import { slugifyTag, useBlogPaths, useTags } from '../../composables/useBlog.js'
 import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
 const themeLocale = useThemeLocaleData()
+const paths = useBlogPaths()
 const tags = useTags()
 
-const tagsPath = computed(() =>
-  (themeLocale.value.blog?.tagsPath ?? '/blog/tags/').replace(/\/$/u, ''),
-)
+const tagsPath = computed(() => paths.value.tagsPath.replace(/\/$/u, ''))
 </script>
 
 <template>
   <div class="github-blog">
-    <header class="github-blog-header">
-      <h1 class="github-blog-title">
-        {{ themeLocale.blog?.allTags ?? 'All tags' }}
-      </h1>
-    </header>
+    <p
+      v-if="!tags.length"
+      class="github-blog-empty"
+    >
+      {{ themeLocale.blog?.noPosts ?? 'No posts yet.' }}
+    </p>
 
-    <div class="github-tag-cloud">
+    <div
+      v-else
+      class="github-tag-cloud"
+    >
       <RouterLink
         v-for="tag in tags"
         :key="tag.name"

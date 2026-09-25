@@ -1,12 +1,11 @@
 <script setup>
-import { usePageData, usePageFrontmatter, useSiteData } from 'vuepress/client'
+import { usePageData, usePageFrontmatter } from 'vuepress/client'
 import { computed } from 'vue'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
 import { resolveEditLink } from '../utils/resolveEditLink.js'
 
 const page = usePageData()
 const frontmatter = usePageFrontmatter()
-const site = useSiteData()
 const themeLocale = useThemeLocaleData()
 
 const editLink = computed(() => {
@@ -32,17 +31,15 @@ const contributors = computed(() => {
 
 const formatDate = (timestamp) => {
   if (!timestamp) return ''
-  const lang = site.value?.lang ?? 'en-US'
+  const date = new Date(timestamp)
+
   try {
-    return new Intl.DateTimeFormat(lang, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(timestamp))
+    return new Intl.DateTimeFormat(page.value.lang || 'en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(date)
   } catch {
-    return new Date(timestamp).toISOString()
+    return date.toISOString()
   }
 }
 </script>
@@ -90,7 +87,6 @@ const formatDate = (timestamp) => {
           v-for="contributor in contributors"
           :key="contributor.username ?? contributor.email"
           class="github-contributor"
-          :href="contributor.commits?.length ? undefined : undefined"
           :title="contributor.username ?? contributor.email"
         >
           <img

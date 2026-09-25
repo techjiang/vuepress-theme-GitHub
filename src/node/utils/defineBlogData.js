@@ -1,3 +1,5 @@
+import { collectPosts, resolvePostsDir } from './collectPosts.js'
+
 /**
  * Feed the article list to the client.
  *
@@ -5,46 +7,47 @@
  * that has to be aggregated across pages (the post list, the tag counts) is
  * computed on the Node side and injected as a constant.
  *
+ * The payload spans every locale: it is injected once for the whole site, and
+ * the client selects the posts of the locale it is rendering (see `usePosts` in
+ * `client/composables/useBlog.js`). Each locale's `postsDir` is therefore
+ * resolved against its own folder, which is what lets `/zh/` keep its posts in
+ * `zh/posts/` while the root locale uses `posts/`.
+ *
  * @param {import('vuepress').App} app
- * @param {Record<string, any>} themeLocaleData resolved root locale options
+ * @param {Record<string, any>} localeOptions all resolved locale options
  */
-export const defineBlogData = (app, themeLocaleData) => {
-  const blog = themeLocaleData.blog ?? {}
+export const defineBlogData = (app, localeOptions) => {
+  const root = localeOptions.locales?.['/'] ?? localeOptions
 
-  if (themeLocaleData.blog === false) return { __GITHUB_BLOG__: { enabled: false } }
+  // `blog: false` on the root locale disables the blog for the whole site.
+  if (root.blog === false) {
+    return { __GITHUB_BLOG__: { enabled: false, posts: [] } }
+  }
 
-  const postsDir = blog.postsDir ?? 'posts'
-  const postsPath = `${(blog.postsPath ?? '/blog/').replace(/\/$/u, '')}/`
-  const tagsPath = `${(blog.tagsPath ?? '/blog/tags/').replace(/\/$/u, '')}/`
-  const archivesPath = `${(blog.archivesPath ?? '/blog/archives/').replace(/\/$/u, '')}/`
+  const blog = root.blog ?? {}
 
-  const posts = app.pages
-    .filter((page) => (page.filePathRelative ?? '').startsWith(`${postsDir}/`))
-    .filter((page) => page.frontmatter?.blog !== false)
-    .map((page) => ({
-      path: page.path,
-      title: page.title ?? page.frontmatter?.title ?? page.path,
-      date: page.frontmatter?.date ? new Date(page.frontmatter.date).getTime() : 0,
-      tags: normalizeList(page.frontmatter?.tags),
-      excerpt: page.frontmatter?.excerpt ?? '',
-      sticky: page.frontmatter?.sticky ?? false,
-      lang: page.lang,
-    }))
+  const posts = Object.entries(localeOptions.locales ?? { '/': root })
+    .filter(([, options]) => options.blog !== false && options.blog)
+    .flatMap(([localePath, options]) =>
+      collectPosts(app, {
+        ...options.blog,
+        postsDir: resolvePostsDir(options.blog.postsDir ?? 'posts', localePath),
+      }),
+    )
 
   return {
     __GITHUB_BLOG__: {
       enabled: true,
       posts,
-      postsPath,
-      tagsPath,
-      archivesPath,
-      perPage: Number(blog.perPage ?? 12),
+      // The client needs to know which prefixes exist to tell a root-locale post
+      // from a nested one; both start with `/`.
+      localePaths: Object.keys(localeOptions.locales ?? { '/': root }).sort(),
+
+      postsPath: `${(blog.postsPath ?? '/blog/').replace(/\/$/u, '')}/`,
+      tagsPath: `${(blog.tagsPath ?? '/blog/tags/').replace(/\/$/u, '')}/`,
+      archivesPath: `${(blog.archivesPath ?? '/blog/archives/').replace(/\/$/u, '')}/`,
+      perPage: Math.max(1, Number(blog.perPage ?? 12) || 1),
       pagination: blog.pagination !== false,
     },
   }
-}
-
-const normalizeList = (value) => {
-  if (!value) return []
-  return (Array.isArray(value) ? value : [value]).map(String)
 }

@@ -1,10 +1,11 @@
 import { usePreferredDark, useStorage } from '@vueuse/core'
-import { inject, onMounted, provide, ref, watch } from 'vue'
+import { onMounted, inject, provide, ref, watch } from 'vue'
 
-const darkModeSymbol = Symbol('githubThemeDarkMode')
+const darkModeSymbol = 'githubThemeDarkMode'
 
 const STORAGE_KEY = 'github-theme-color-scheme'
 
+/** Must stay in sync with the inline script in `templates/*.html`. */
 const applyTheme = (isDark) => {
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
   // Color mode aware assets and native form controls rely on the class too.
@@ -14,6 +15,11 @@ const applyTheme = (isDark) => {
 /**
  * Persisted color scheme, following GitHub's own precedence: an explicit user
  * choice beats the system preference.
+ *
+ * `useStorage` serialises with `JSON.stringify`, which is exactly what the
+ * inline script in the templates parses back — that script paints the right
+ * scheme before first paint, so this composable only has to keep it in sync
+ * afterwards.
  */
 export const setupDarkMode = () => {
   const preferredDark = usePreferredDark()
@@ -21,8 +27,13 @@ export const setupDarkMode = () => {
 
   provide(darkModeSymbol, isDarkMode)
 
+  // The document is only touched on the client: during SSR there is no
+  // `document`, and the inline script already painted the stored scheme.
   onMounted(() => applyTheme(isDarkMode.value))
-  watch(isDarkMode, applyTheme)
+  watch(isDarkMode, (isDark) => {
+    if (typeof document === 'undefined') return
+    applyTheme(isDark)
+  })
 }
 
 export const useDarkMode = () => inject(darkModeSymbol, ref(false))
@@ -32,8 +43,11 @@ export const useToggleDarkMode = () => {
 
   return {
     isDarkMode,
+    // `setupDarkMode` watches the ref, so only the value changes here.
     toggle: () => {
       isDarkMode.value = !isDarkMode.value
     },
   }
 }
+
+export { applyTheme }

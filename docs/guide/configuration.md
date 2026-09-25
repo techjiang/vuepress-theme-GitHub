@@ -22,12 +22,26 @@ All options can be set at the top level and overridden per locale.
 | `navbar` | `array` | `[]` | Navbar links, supports one level of `children` |
 | `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
 | `sidebarExtra` | `array` | `[]` | Items appended after the resolved sidebar |
-| `sidebarDepth` | `number` | `2` | Heading depth shown in the sidebar |
+| `sidebarDepth` | `number` | `2` | How deep the table of contents goes (`2`–`6`) |
 | `notFound` | `string[]` | built in | Lines shown on the 404 page |
 | `backToTop` | `boolean` | `true` | Show the back-to-top button |
 | `toggleColorMode` | `boolean` | `true` | Show the color mode toggle |
 | `footer` | `object` | `null` | `{ message, copyright }` rendered in the site footer |
 | `search` | `boolean \| object` | `true` | Local search, see [Search](/guide/search.md) |
+| `blog` | `object \| false` | see [Blog](/guide/blog.md) | Blog options, `false` to disable |
+
+## Localization options
+
+See [Locales](/guide/i18n.md) for the full list. The short version:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `selectLanguageText` | `string` | `Languages` | Label of the language dropdown |
+| `tocTitle` | `string` | `On this page` | Heading above the table of contents |
+| `skipToContent` | `string` | `Skip to content` | Label of the skip link |
+| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle |
+| `backToTop` | `string` | `Back to top` | Back-to-top button label |
+| `blog.*` | `object` | see [Blog](/guide/blog.md) | Blog headings and labels |
 
 ## Page footer options
 

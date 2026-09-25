@@ -1,5 +1,5 @@
 <script setup>
-import { useSiteData } from 'vuepress/client'
+import { usePageLang, useSiteData } from 'vuepress/client'
 import { computed } from 'vue'
 import GithubTag from './GithubTag.vue'
 import { formatPostDate } from '../../composables/useBlog.js'
@@ -20,11 +20,13 @@ const props = defineProps({
 })
 
 const site = useSiteData()
+// The post's own language, not the language of the page listing it: a `/zh/`
+// post excerpted in another locale still gets `zh` formatting.
+const pageLang = usePageLang()
 
-const date = computed(() => formatPostDate(props.post.date, site.value?.lang))
-const excerpt = computed(() =>
-  props.post.excerpt ? String(props.post.excerpt).replace(/<[^>]*>/gu, '').trim() : '',
-)
+const date = computed(() => formatPostDate(props.post.date, props.post.lang || pageLang.value || site.value?.lang))
+// The Node side already reduced the excerpt to text.
+const excerpt = computed(() => String(props.post.excerpt ?? '').trim())
 </script>
 
 <template>

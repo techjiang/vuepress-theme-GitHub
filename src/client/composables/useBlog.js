@@ -1,49 +1,87 @@
 import { useRoute, useRouteLocale } from 'vuepress/client'
 import { slugifyCore } from '../../node/utils/slugify.js'
+import { localeOf } from '../utils/localeOf.js'
 import { computed } from 'vue'
 import { useThemeLocaleData } from './useThemeLocaleData.js'
 
-const fallback = { enabled: false, posts: [] }
+const fallback = { enabled: false, posts: [], tagsPath: '/blog/tags/', localePaths: ['/'] }
 
 /** Blog data injected by the theme on the Node side. */
 export const useBlogData = () => {
-  const data =
-    typeof __GITHUB_BLOG__ === 'undefined' ? fallback : __GITHUB_BLOG__
+  const data = typeof __GITHUB_BLOG__ === 'undefined' ? fallback : __GITHUB_BLOG__
 
   return computed(() => ({
     ...data,
-    postsPath: `${(data.postsPath ?? '/blog/').replace(/\/$/u, '')}/`,
-    tagsPath: `${(data.tagsPath ?? '/blog/tags/').replace(/\/$/u, '')}/`,
-    archivesPath: `${(data.archivesPath ?? '/blog/archives/').replace(/\/$/u, '')}/`,
+    postsPath: withSlash(data.postsPath, '/blog/'),
+    tagsPath: withSlash(data.tagsPath, '/blog/tags/'),
+    archivesPath: withSlash(data.archivesPath, '/blog/archives/'),
   }))
 }
 
-/** Posts of the current locale, newest first. */
-export const usePosts = () => {
+/**
+ * Route of the current locale's blog, normalised to a trailing slash.
+ *
+ * The injected payload only carries the root locale's routes, but a locale is
+ * free to move its blog (`/zh/blog/`). The theme locale options are the source
+ * of truth; the payload is the fallback for a locale that does not set them.
+ */
+export const useBlogPaths = () => {
+  const themeLocale = useThemeLocaleData()
   const blogData = useBlogData()
-  const routeLocale = useRouteLocale()
 
   return computed(() => {
-    const prefix = routeLocale.value === '/' ? '/' : routeLocale.value
-    return blogData.value.posts
-      .filter((post) => post.path.startsWith(prefix))
-      .sort((a, b) => {
-        const aSticky = a.sticky === true || typeof a.sticky === 'number'
-        const bSticky = b.sticky === true || typeof b.sticky === 'number'
-        if (aSticky !== bSticky) return aSticky ? -1 : 1
-        return b.date - a.date
-      })
+    const blog = themeLocale.value.blog ?? {}
+
+    return {
+      postsPath: withSlash(blog.postsPath, blogData.value.postsPath),
+      tagsPath: withSlash(blog.tagsPath, blogData.value.tagsPath),
+      archivesPath: withSlash(blog.archivesPath, blogData.value.archivesPath),
+    }
   })
 }
 
-/** Current tag, resolved from the route path. */
+const withSlash = (value, fallback) => `${String(value ?? fallback).replace(/\/$/u, '')}/`
+
+/**
+ * Posts of the current locale, newest first.
+ *
+ * Sorting matches the Node side exactly: sticky first, then date descending,
+ * with the path as the last tiebreaker so two posts can never swap places
+ * between the server render and the client one.
+ */
+export const usePosts = () => {
+  const blogData = useBlogData()
+  const localePath = useRouteLocale()
+
+  return computed(() =>
+    blogData.value.posts
+      // The payload carries every locale's posts, so each locale filter keeps
+      // only its own. Shortest locale wins for the root, longest for a nested
+      // locale — the same rule VuePress uses to resolve a page's locale.
+      .filter((post) => localeOf(post.path, blogData.value.localePaths) === (localePath.value || '/'))
+      .sort(
+        (a, b) =>
+          (b.sticky ?? 0) - (a.sticky ?? 0) ||
+          (b.date ?? 0) - (a.date ?? 0) ||
+          a.path.localeCompare(b.path),
+      ),
+  )
+}
+
+/** Tag of the current route, as written in the post frontmatter. */
 export const useCurrentTag = () => {
   const route = useRoute()
   const tags = useTags()
 
   return computed(() => {
     const raw = route.path.replace(/\/$/u, '').split('/').pop() ?? ''
-    const slug = decodeURIComponent(raw)
+    let slug = raw
+    try {
+      slug = decodeURIComponent(raw)
+    } catch {
+      // `decodeURIComponent` throws on a hand written `%`; fall back to the raw
+      // segment instead of taking the whole page down.
+    }
 
     // Prefer the tag as written in the post frontmatter, so the heading keeps
     // its casing and spacing instead of the URL slug.
@@ -55,9 +93,8 @@ export const useCurrentTag = () => {
 }
 
 /** Posts carrying the tag of the current route. */
-export const useTagPosts = () => {
+export const useTagPosts = (tag = useCurrentTag()) => {
   const posts = usePosts()
-  const tag = useCurrentTag()
 
   return computed(() => posts.value.filter((post) => post.tags.includes(tag.value)))
 }
@@ -71,13 +108,16 @@ export const useTags = () => {
 
     for (const post of posts.value) {
       for (const tag of post.tags) {
-        map.set(tag, (map.get(tag) ?? 0) + 1)
+        const key = tag.toLowerCase()
+        const entry = map.get(key)
+        if (entry) entry.count += 1
+        else map.set(key, { name: tag, count: 1 })
       }
     }
 
-    return [...map.entries()]
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    return [...map.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    )
   })
 }
 
@@ -89,7 +129,11 @@ export const useArchives = () => {
     const years = new Map()
 
     for (const post of posts.value) {
-      const date = new Date(post.date || 0)
+      // A timestamp of 0 means the post has no usable date; it belongs in the
+      // listing but not in an archive that would be headed `1970`.
+      if (!post.date) continue
+
+      const date = new Date(post.date)
       const year = date.getFullYear()
       const month = date.getMonth()
 
@@ -121,16 +165,19 @@ export const useArchives = () => {
  */
 export const slugifyTag = slugifyCore
 
+/** Locale aware date formatting, with a stable fallback for old runtimes. */
 export const formatPostDate = (timestamp, lang) => {
   if (!timestamp) return ''
+  const date = new Date(timestamp)
+
   try {
     return new Intl.DateTimeFormat(lang || 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-    }).format(new Date(timestamp))
+    }).format(date)
   } catch {
-    return new Date(timestamp).toISOString().slice(0, 10)
+    return date.toISOString().slice(0, 10)
   }
 }
 

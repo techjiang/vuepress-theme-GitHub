@@ -4,6 +4,10 @@
   min-height: 100vh;
 }
 
+// The blog views render their own heading, so the shared page header sits above
+// them; it must not add a second gap before `github-blog`.
+
+
 .github-theme-container {
   display: flex;
   align-items: flex-start;
@@ -26,12 +30,35 @@
   margin: 0;
 }
 
+// The readme body is capped for readability, so the remaining space belongs to
+// the table of contents instead of being left blank on the right.
+.github-theme.has-toc .github-theme-main {
+  display: flex;
+  flex-direction: column;
+}
+
 .github-theme:not(.has-sidebar) .github-theme-main {
   margin: 0 auto;
 }
 
 .github-theme:not(.has-sidebar) .github-theme-main > .github-page {
   margin: 0 auto;
+}
+
+// The blog heading and its listing share one column: centred when the page has
+// no table of contents, left aligned next to it — the same rule as the readme
+// body, so a title never ends up in a different column than its content.
+.github-theme-main > .github-blog-view {
+  max-width: var(--github-content-width);
+  margin: 0;
+}
+
+.github-theme:not(.has-sidebar) .github-theme-main > .github-blog-view {
+  margin: 0 auto;
+}
+
+.github-blog-view > .github-page-header {
+  margin-bottom: 24px;
 }
 
 .has-toc .github-theme-main > .github-page {
@@ -92,10 +119,18 @@
   color: var(--github-fg-muted);
   box-shadow: var(--github-shadow-medium);
   cursor: pointer;
+  transition: color var(--github-transition), border-color var(--github-transition);
 
   &:hover {
+    border-color: var(--github-fg-subtle);
     color: var(--github-fg-default);
   }
+}
+
+// The main landmark receives focus from the skip link; it is only a target, not
+// a control, so it does not paint a ring of its own.
+#github-main-content {
+  outline: none;
 }
 
 @media (max-width: 960px) {

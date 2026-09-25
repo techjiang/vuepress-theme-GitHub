@@ -1,24 +1,37 @@
 <script setup>
+import { computed } from 'vue'
+import { usePageLang } from 'vuepress/client'
 import GithubListItemLayout from './GithubListItemLayout.vue'
 import { useArchives } from '../../composables/useBlog.js'
-import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
-const themeLocale = useThemeLocaleData()
 const archives = useArchives()
+const lang = usePageLang()
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
+// Month names come from `Intl` so they follow the page language instead of
+// always rendering English.
+const monthFormatter = computed(() => {
+  try {
+    return new Intl.DateTimeFormat(lang.value || 'en-US', { month: 'long' })
+  } catch {
+    return null
+  }
+})
+
+const monthName = (month) => {
+  const formatter = monthFormatter.value
+  if (!formatter) return String(month + 1)
+  return formatter.format(new Date(Date.UTC(2024, month, 1)))
+}
 </script>
 
 <template>
   <div class="github-blog">
-    <header class="github-blog-header">
-      <h1 class="github-blog-title">
-        {{ themeLocale.blog?.archives ?? 'Archives' }}
-      </h1>
-    </header>
+    <p
+      v-if="!archives.length"
+      class="github-blog-empty"
+    >
+      No dated posts yet.
+    </p>
 
     <section
       v-for="year in archives"
@@ -36,7 +49,7 @@ const MONTHS = [
         class="github-archive-month"
       >
         <h3 class="github-archive-month-title">
-          {{ MONTHS[month.month] }}
+          {{ monthName(month.month) }}
         </h3>
         <GithubListItemLayout :items="month.posts" />
       </div>

@@ -21,13 +21,16 @@ That choice buys three things:
 src/
 ├── node/
 │   ├── githubTheme.js            theme entry: hooks, plugins, page generation
-│   └── utils/                    locale defaults, blog page generation, edit links
+│   └── utils/                    locale defaults, post collection, blog pages, plugins
 └── client/
     ├── layouts/                  Layout, NotFound
     ├── components/               navbar, sidebar, toc, blog, home, content components
     ├── composables/              theme data, sidebar, headers, blog data, dark mode
-    ├── utils/                    link / sidebar / page-nav resolution
+    ├── utils/                    link / sidebar / page-nav / locale resolution
     └── styles/                   GitHub Primer tokens and the SCSS for every block
+
+test/i18n/                        fixture site: a nested locale that moves its blog
+scripts/                          build, clean, lint-adjacent and the three test suites
 ```
 
 ## Features
@@ -47,6 +50,10 @@ src/
   last-updated time and contributor avatars
 - **Light and dark** — GitHub Primer palettes, following the system preference
   with a persisted manual override
+- **Multilingual** — per-locale chrome, per-locale blogs and translated UI
+  strings, with a language dropdown in the navbar
+- **Reachable** — skip link, landmarks, labelled controls, visible focus, and a
+  `prefers-reduced-motion` fallback
 
 ## Install
 
@@ -109,10 +116,13 @@ Options can be set at the top level and overridden per locale.
 | `navbar` | `array` | `[]` | Navbar links, one level of `children` |
 | `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
 | `sidebarExtra` | `array` | `[]` | Items appended after the resolved sidebar |
-| `sidebarDepth` | `number` | `2` | Heading depth shown in the sidebar |
+| `sidebarDepth` | `number` | `2` | How deep the table of contents goes (`2`–`6`) |
 | `notFound` | `string[]` | built in | Lines shown on the 404 page |
 | `backToTop` | `boolean` | `true` | Show the back-to-top button |
 | `toggleColorMode` | `boolean` | `true` | Show the color mode toggle |
+| `tocTitle` | `string` | `On this page` | Heading above the table of contents |
+| `skipToContent` | `string` | `Skip to content` | Label of the skip link |
+| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle |
 
 ### Page footer
 
@@ -173,13 +183,48 @@ omitted the theme falls back to the git creation time of the file.
 ```bash
 npm install          # install dependencies
 npm run build        # build the theme into lib/
-npm run lint         # ESLint over src/ and docs/
+npm run lint         # ESLint over src/, docs/ and scripts/
 npm test             # unit tests for the pure helpers
+npm run test:build   # builds the fixture site and asserts the generated output
+npm run test:browser # drives the built fixture in Chromium
+npm run test:all     # all four, in order
 npm run docs:dev     # run the documentation site locally
 npm run docs:build   # build the documentation site
 ```
 
-`npm run lint` and `npm test` also run in CI, before the builds.
+`npm run test:browser` needs `npx playwright install chromium` once. Lint, unit
+tests and the integration suite all run in CI before the builds.
+
+The layers exist because each catches a different class of bug: a build that
+prints `success` can still have generated a page nobody links to, and a page that
+links correctly can still throw on the client. See
+[Testing](./docs/guide/testing.md).
+
+## Localization
+
+`docs/` and `test/i18n/` are both single-locale sites, but the theme is not. A
+nested locale keeps its own chrome, its own blog routes and its own posts —
+`postsDir` is resolved relative to the locale folder, and each locale only lists
+the posts that belong to it.
+
+```js
+theme: githubTheme({
+  navbar: [{ text: 'Guide', link: '/guide/' }],
+  locales: {
+    '/zh/': {
+      selectLanguageText: '语言',
+      navbar: [{ text: '指南', link: '/zh/guide/' }],
+      blog: {
+        postsPath: '/zh/blog/',
+        tagsPath: '/zh/blog/tags/',
+        archivesPath: '/zh/blog/archives/',
+      },
+    },
+  },
+})
+```
+
+See [Locales](./docs/guide/i18n.md) for the full guide and the string table.
 
 ## Development notes
 
@@ -198,9 +243,16 @@ npm run docs:build   # build the documentation site
   containing `+`, `%` or non-ASCII characters produces a folder that the link
   pointing at it can never reach. Tags that lose characters get a short hash
   suffix so two tags cannot collapse onto one archive.
-- `resolveHref` only appends a trailing slash to root-relative routes. Pure
-  anchors (`#faq`), queries (`?q=1`) and relative links must pass through
-  untouched, or the link stops resolving.
+- `resolveHref` resolves root-relative routes through VuePress' own
+  `inferRoutePath`, because a hand written rule gets `/guide/README.md` wrong:
+  that link is served at `/guide/`, not `/guide/README.html`. Pure anchors
+  (`#faq`), queries (`?q=1`) and relative links must pass through untouched, or
+  the link stops resolving.
+- The table of contents is built from the rendered DOM, which only exists on the
+  client, so `Layout` renders it inside `<ClientOnly>`. Rendering it on the
+  server emits an empty `<nav>` that the client then fills in — a hydration
+  mismatch. Its active entry is computed from the scroll position rather than an
+  `IntersectionObserver`, which only reports the headings currently on screen.
 
 See the [documentation site](./docs) for the full guide and the
 [configuration reference](./docs/guide/configuration.md).

@@ -1,19 +1,22 @@
 <script setup>
 import { usePageFrontmatter } from 'vuepress/client'
 import { computed } from 'vue'
-import GithubPostList from './GithubPostList.vue'
 import GithubPagination from './GithubPagination.vue'
-import { useBlogLocaleData, usePosts } from '../../composables/useBlog.js'
+import GithubPostList from './GithubPostList.vue'
+import { useBlogLocaleData, useBlogPaths, usePosts } from '../../composables/useBlog.js'
 
 const frontmatter = usePageFrontmatter()
 const blog = useBlogLocaleData()
+const paths = useBlogPaths()
 const posts = usePosts()
 
-const title = computed(() => frontmatter.value.title ?? blog.value.title ?? 'Blog')
 const intro = computed(() => frontmatter.value.intro ?? blog.value.intro ?? '')
 
-const perPage = computed(() => frontmatter.value.perPage ?? blog.value.perPage ?? 12)
-const currentPage = computed(() => frontmatter.value.page ?? 1)
+const perPage = computed(() => Math.max(1, Number(frontmatter.value.perPage ?? blog.value.perPage ?? 12) || 1))
+const currentPage = computed(() => {
+  const page = Number(frontmatter.value.page ?? 1)
+  return Number.isFinite(page) && page > 0 ? Math.trunc(page) : 1
+})
 
 const paged = computed(() =>
   blog.value.pagination === false
@@ -25,25 +28,22 @@ const totalPages = computed(() =>
   blog.value.pagination === false ? 1 : Math.max(1, Math.ceil(posts.value.length / perPage.value)),
 )
 
+const safePage = computed(() => Math.min(currentPage.value, totalPages.value))
+
 const pageLink = (page) => {
-  const base = (blog.value.postsPath ?? '/blog/').replace(/\/$/u, '')
+  const base = paths.value.postsPath.replace(/\/$/u, '')
   return page === 1 ? `${base}/` : `${base}/page/${page}/`
 }
 </script>
 
 <template>
   <div class="github-blog">
-    <header class="github-blog-header">
-      <h1 class="github-blog-title">
-        {{ title }}
-      </h1>
-      <p
-        v-if="intro"
-        class="github-blog-intro"
-      >
-        {{ intro }}
-      </p>
-    </header>
+    <p
+      v-if="intro"
+      class="github-blog-intro"
+    >
+      {{ intro }}
+    </p>
 
     <GithubPostList
       v-if="paged.length"
@@ -58,7 +58,7 @@ const pageLink = (page) => {
 
     <GithubPagination
       v-if="totalPages > 1"
-      :current="currentPage"
+      :current="safePage"
       :total="totalPages"
       :link="pageLink"
     />

@@ -5,6 +5,14 @@
   font-size: 13px;
 }
 
+// Above 1440px the container stops growing, so the table is pinned to the
+// content edge instead of drifting towards the middle of the screen.
+@media (min-width: 1441px) {
+  .github-toc {
+    margin-left: auto;
+  }
+}
+
 .github-toc-title {
   margin: 0 0 8px;
   color: var(--github-fg-muted);

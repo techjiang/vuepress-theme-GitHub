@@ -1,9 +1,21 @@
+import { inferRoutePath } from 'vuepress/shared'
+
 /**
- * Turn a navbar/sidebar link into a usable href.
+ * Turn a navbar/sidebar link into a usable route.
  *
- * Links are written the way VuePress documents them (`/guide/`, `/guide/a.md`,
- * `/guide/a.html`); the router wants the route path of the *rendered* page, so
- * markdown and directory links get normalised here.
+ * Links are written the way VuePress documents them — `/guide/`, `/guide/a.md`
+ * or even `/guide/README.md` — and the router wants the route of the *rendered*
+ * page. That transform already exists (`inferRoutePath`), and it is what
+ * VuePress itself uses, so it is reused here instead of being re-implemented:
+ * a hand written rule misses the `README.md` / `index.md` cases, which resolve
+ * to the directory route (`/guide/README.md` is `/guide/`, not
+ * `/guide/README.html`) and a wrong guess here links to a page nobody
+ * generated.
+ *
+ * The one place this deliberately deviates: a bare `/guide` has no extension,
+ * so `inferRoutePath` reads it as a file (`/guide.html`) while authors almost
+ * always mean the section. A trailing slash is added for that shape, and the
+ * `.html` form stays reachable because `/guide.html` keeps its extension.
  *
  * @param {string} link
  * @param {string} [routeLocale]
@@ -12,29 +24,33 @@
 export const resolveHref = (link, routeLocale) => {
   if (!link) return ''
 
-  // External links, anchors and absolute URLs are already usable.
+  // External links, anchors and protocol relative URLs are already usable.
   if (/^[a-z][a-z0-9+.-]*:/iu.test(link) || link.startsWith('//')) return link
 
   const [pathPart, hash = ''] = link.split(/(?=[#?])/u)
-  let path = pathPart
 
   // `#anchor`, `?query` and relative links (`page#anchor`) carry no route to
-  // normalise. Appending a directory slash to an empty or relative path would
-  // produce `#anchor/` / `page/#anchor`, which lands nowhere.
-  if (path && !path.startsWith('/')) {
-    return path + hash
+  // normalise. Running them through the path resolver would produce
+  // `#anchor/` / `page/#anchor`, which lands nowhere.
+  if (!pathPart || !pathPart.startsWith('/')) return pathPart + hash
+
+  // `/guide` has no extension, so `inferRoutePath` reads it as a file
+  // (`/guide.html`) while the author means the section. That synthesized
+  // extension is dropped and a trailing slash added; an explicit `/guide.html`
+  // keeps its extension.
+  const isDirectory = !/\.[a-z0-9]+$/iu.test(pathPart) || pathPart.endsWith('/')
+
+  let path = inferRoutePath(pathPart)
+  if (!path.startsWith('/')) path = `/${path}`
+
+  if (isDirectory && !path.endsWith('/')) {
+    path = `${path.replace(/\.html$/iu, '')}/`
   }
 
-  if (path.endsWith('.md')) {
-    path = path.replace(/\.md$/u, '.html')
-  } else if (path.startsWith('/') && !path.endsWith('/') && !/\.[a-z0-9]+$/iu.test(path)) {
-    path = `${path}/`
-  }
-
-  if (routeLocale && routeLocale !== '/' && path.startsWith('/') && !path.startsWith(routeLocale)) {
+  if (routeLocale && routeLocale !== '/' && !path.startsWith(routeLocale)) {
     // Keep links inside the language folder they were written in; a bare `/`
     // link in a translated page should stay in that language.
-    path = path === '/' ? routeLocale : `${routeLocale.replace(/\/$/u, '')}${path}`
+    path = path === '/' ? routeLocale : `/${routeLocale.replace(/^\/|\/$/gu, '')}${path}`
   }
 
   return path + hash
