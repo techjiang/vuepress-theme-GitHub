@@ -37,3 +37,19 @@ npm install vuepress-theme-github
 ```
 
 想安装就前往[指南](/guide/)，或直接跳到[配置参考](/guide/configuration.md)。
+
+## 作者
+
+<WAuthor
+  name="科技酱"
+  avatar="https://avatars.githubusercontent.com/u/306192419?v=4"
+  description="vuepress-theme-GitHub 的作者，折腾文档站与前端工具链。"
+  :links="[
+    { name: '作者网站', link: 'https://docs.asoe.cn' },
+    { name: 'GitHub', link: 'https://github.com/techjiang/' },
+    { name: '哔哩哔哩', link: 'https://space.bilibili.com/1768832152' },
+    { name: '玲珑', link: 'https://forums.asoe.cn/' },
+    { name: 'QQ 群', link: '291974598' },
+    { name: 'QQ 群②', link: '474819022' },
+  ]"
+/>

@@ -46,9 +46,10 @@ scripts/                          构建、清理，以及三套测试
 - **博客** — 从 `/posts/` 收集文章并按日期倒序，构建期生成标签页、标签总览、归档与分页
 - **首页** — Hero、actions 与特性网格，完全由 frontmatter 驱动
 - **组件库** — `WCard`、`WCardList`、`WSteps`、`WStep`、`Badge`、`WNote`、`WDetails`、
-  `WMark`、`WRepoCard`、`FriendLinks`，全局注册，markdown 直接可用
+  `WMark`、`WRepoCard`、`FriendLinks`、`WAuthor`，全局注册，markdown 直接可用
 - **Readme 排版** — 标题下划线、条纹表格、任务列表、`kbd`、`details`，代码块带复制按钮
 - **页脚** — 编辑链接（识别 GitHub / GitLab / Gitee / Bitbucket / CNB）、更新时间、贡献者头像
+- **作者信息** — 主题选项 `author` 声明一次，全站页脚与首页复用；也可用 `WAuthor` 组件单页排版
 - **浅色与深色** — GitHub Primer 配色，跟随系统偏好，手动切换后持久化
 - **多语言** — 每个 locale 有自己的头部/侧边栏/博客路由与 UI 文案，导航栏带语言下拉
 - **可访问** — skip link、landmark、带标签的控件、可见焦点、可 `Escape` 关闭的移动端抽屉，
@@ -291,3 +292,18 @@ theme: githubTheme({
 ## 许可证
 
 [MIT](./LICENSE)
+
+## 部署配置
+
+仓库根目录下的 `edgeone.json` 已经写好 EdgeOne Pages 需要的四项（安装命令、构建命令、
+输出目录、Node 版本），平台会自动读取，控制台不用手填：
+
+```json
+{
+  "$schema": "https://edgeone.ai/schema/edgeone.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run docs:build",
+  "outputDirectory": "docs/.vuepress/dist",
+  "nodeVersion": "22.20"
+}
+```

@@ -36,6 +36,7 @@ export default defineUserConfig({
         ],
       },
       { text: '博客', link: '/blog/' },
+      { text: '关于', link: '/about/' },
     ],
 
     sidebar: {
@@ -58,6 +59,12 @@ export default defineUserConfig({
         {
           text: '参与开发',
           children: ['/guide/development.md', '/guide/testing.md'],
+        },
+      ],
+      '/about/': [
+        {
+          text: '关于',
+          children: ['/about/README.md'],
         },
       ],
       '/components/': [
@@ -94,6 +101,23 @@ export default defineUserConfig({
     siteNavLabel: '站点导航',
     pageNavLabel: '翻页导航',
     openRepoLabel: '在 {host} 上查看仓库',
+    authorLabel: '作者',
+
+    // 作者信息：页脚（全站）与首页共用这一份。`link` 不是绝对 URL 的条目
+    // 会渲染成纯文本，QQ 群号因此不会变成点不动的死链。
+    author: {
+      name: '科技酱',
+      avatar: 'https://avatars.githubusercontent.com/u/306192419?v=4',
+      description: 'vuepress-theme-GitHub 的作者，折腾文档站与前端工具链。',
+      links: [
+        { name: '作者网站', link: 'https://docs.asoe.cn' },
+        { name: 'GitHub', link: 'https://github.com/techjiang/' },
+        { name: '哔哩哔哩', link: 'https://space.bilibili.com/1768832152' },
+        { name: '玲珑', link: 'https://forums.asoe.cn/' },
+        { name: 'QQ 群', link: '291974598' },
+        { name: 'QQ 群②', link: '474819022' },
+      ],
+    },
 
     blog: {
       postsDir: 'posts',

@@ -352,6 +352,109 @@
   line-height: 1.4;
 }
 
+.w-author {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 10px;
+  background-color: var(--github-canvas-subtle);
+}
+
+.w-author-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.w-author-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--github-border-default);
+  background-color: var(--github-canvas-default);
+}
+
+.w-author-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--github-accent-subtle);
+  color: var(--github-accent-fg);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.w-author-body {
+  min-width: 0;
+}
+
+.w-author-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.w-author-description {
+  margin: 2px 0 0;
+  color: var(--github-fg-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.w-author-links {
+  display: grid;
+  // Long URLs make equal columns overflow, so let the tracks shrink and wrap
+  // instead of pushing the card wider than the prose column.
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.w-author-link {
+  min-width: 0;
+}
+
+.w-author-link-anchor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 8px;
+  background-color: var(--github-canvas-default);
+  color: inherit;
+  font-size: 13px;
+
+  &[href]:hover {
+    border-color: var(--github-accent-emphasis);
+    text-decoration: none;
+  }
+}
+
+.w-author-link-icon {
+  flex: none;
+  color: var(--github-fg-muted);
+  font-size: 12px;
+}
+
+.w-author-link-name {
+  flex: none;
+  font-weight: 600;
+}
+
+.w-author-link-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--github-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .w-repo-card {
   display: flex;
   flex-direction: column;
