@@ -1,0 +1,53 @@
+// GitHub Primer color tokens, light theme (primer/primitives).
+:root,
+[data-theme='light'] {
+  --github-canvas-default: #ffffff;
+  --github-canvas-subtle: #f6f8fa;
+  --github-canvas-inset: #f6f8fa;
+  --github-border-default: #d0d7de;
+  --github-border-muted: #d8dee4;
+  --github-fg-default: #1f2328;
+  --github-fg-muted: #656d76;
+  --github-fg-subtle: #6e7781;
+  --github-accent-fg: #0969da;
+  --github-accent-emphasis: #0969da;
+  --github-accent-subtle: #ddf4ff;
+  --github-success-fg: #1a7f37;
+  --github-attention-fg: #9a6700;
+  --github-danger-fg: #cf222e;
+  --github-neutral-muted: rgba(175, 184, 193, 0.2);
+  --github-shadow-small: 0 1px 0 rgba(27, 31, 36, 0.04);
+  --github-shadow-medium: 0 3px 6px rgba(140, 149, 159, 0.15);
+  --github-header-bg: #f6f8fa;
+}
+
+// GitHub Primer color tokens, dark theme.
+[data-theme='dark'] {
+  --github-canvas-default: #0d1117;
+  --github-canvas-subtle: #161b22;
+  --github-canvas-inset: #010409;
+  --github-border-default: #30363d;
+  --github-border-muted: #21262d;
+  --github-fg-default: #e6edf3;
+  --github-fg-muted: #7d8590;
+  --github-fg-subtle: #6e7681;
+  --github-accent-fg: #2f81f7;
+  --github-accent-emphasis: #1f6feb;
+  --github-accent-subtle: rgba(56, 139, 253, 0.15);
+  --github-success-fg: #3fb950;
+  --github-attention-fg: #d29922;
+  --github-danger-fg: #f85149;
+  --github-neutral-muted: rgba(110, 118, 129, 0.4);
+  --github-shadow-small: 0 0 transparent;
+  --github-shadow-medium: 0 3px 6px rgba(1, 4, 9, 0.5);
+  --github-header-bg: #161b22;
+}
+
+$github-header-height: 64px;
+$github-sidebar-width: 280px;
+$github-content-width: 1012px;
+$github-reading-width: 860px;
+$github-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial,
+  sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+$github-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono',
+  monospace;

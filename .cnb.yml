@@ -1,0 +1,24 @@
+main:
+  push:
+    - name: verify-theme
+      docker:
+        image: node:22
+      stages:
+        - name: install
+          script: npm install --no-audit --no-fund
+        - name: build theme
+          script: npm run build
+        - name: build docs
+          script: npm run docs:build
+
+  pull_request:
+    - name: verify-theme
+      docker:
+        image: node:22
+      stages:
+        - name: install
+          script: npm install --no-audit --no-fund
+        - name: build theme
+          script: npm run build
+        - name: build docs
+          script: npm run docs:build
