@@ -1,17 +1,24 @@
 <script setup>
-import { useEventListener, useScroll, useToggle } from '@vueuse/core'
-import { watch } from 'vue'
+import { useEventListener, useToggle } from '@vueuse/core'
+import { onMounted, ref, watch } from 'vue'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
 
 const themeLocale = useThemeLocaleData()
-const { y } = useScroll(window)
+
+// Nothing below may touch `window` while the layout renders on the server, so
+// the scroll position is a plain ref that only the client keeps up to date.
+const y = ref(0)
+
 const [isVisible, setVisible] = useToggle(false)
 
 watch(y, (value) => setVisible(value > 320))
 
-// The scroll listener is registered through `useEventListener` so it is removed
-// with the component instead of leaking on every route change.
-useEventListener(window, 'scroll', () => {}, { passive: true })
+// Registered inside `onMounted` so nothing touches `window` during SSR, and
+// disposed with the component instead of leaking on every route change.
+onMounted(() => {
+  useEventListener(window, 'scroll', () => { y.value = window.scrollY }, { passive: true })
+  y.value = window.scrollY
+})
 </script>
 
 <template>
@@ -23,7 +30,7 @@ useEventListener(window, 'scroll', () => {}, { passive: true })
         type="button"
         :aria-label="themeLocale.backToTop ?? 'Back to top'"
         :title="themeLocale.backToTop ?? 'Back to top'"
-        @click="window.scrollTo({ top: 0, behavior: 'smooth' })"
+        @click="scrollToTop"
       >
         <svg
           viewBox="0 0 16 16"
@@ -40,3 +47,13 @@ useEventListener(window, 'scroll', () => {}, { passive: true })
     </Transition>
   </ClientOnly>
 </template>
+
+<script>
+export default {
+  methods: {
+    scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    },
+  },
+}
+</script>
