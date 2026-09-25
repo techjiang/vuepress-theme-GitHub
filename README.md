@@ -284,3 +284,18 @@ theme: githubTheme({
 ## 许可证
 
 [MIT](./LICENSE)
+
+## 部署配置
+
+仓库根目录下的 `edgeone.json` 已经写好 EdgeOne Pages 需要的四项（安装命令、构建命令、
+输出目录、Node 版本），平台会自动读取，控制台不用手填：
+
+```json
+{
+  "$schema": "https://edgeone.ai/schema/edgeone.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run docs:build",
+  "outputDirectory": "docs/.vuepress/dist",
+  "nodeVersion": "22.20"
+}
+```

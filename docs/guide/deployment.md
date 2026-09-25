@@ -16,6 +16,19 @@ build:    npm run docs:build
 output:   docs/.vuepress/dist
 ```
 
+仓库根目录下的 `edgeone.json` 把这四项写死了，EdgeOne Pages 会自动读取，
+所以控制台里不用再手填：
+
+```json
+{
+  "$schema": "https://edgeone.ai/schema/edgeone.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run docs:build",
+  "outputDirectory": "docs/.vuepress/dist",
+  "nodeVersion": "22.20"
+}
+```
+
 ## 安装命令
 
 无论用什么平台，构建都必须从仓库根目录运行，并且必须在构建**站点**之前先构建**主题**。
