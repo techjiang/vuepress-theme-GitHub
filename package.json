@@ -1,7 +1,7 @@
 {
   "name": "vuepress-theme-github",
-  "version": "1.0.0",
-  "description": "A standalone GitHub-style theme for VuePress 2 — docs, blog and components built on GitHub Primer.",
+  "version": "1.1.0",
+  "description": "一个仿 GitHub 风格的 VuePress 2 主题：文档站、博客与组件库，基于 GitHub Primer 构建，完全独立实现。",
   "keywords": [
     "vuepress",
     "vuepress-theme",
@@ -81,5 +81,14 @@
     "@vueuse/core": "14.4.0",
     "sass": "1.77.8",
     "vue": "^3.5.43"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub.git"
+  },
+  "homepage": "https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub",
+  "bugs": {
+    "url": "https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/issues"
+  },
+  "author": "cosc"
 }
