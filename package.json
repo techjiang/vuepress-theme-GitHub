@@ -42,7 +42,7 @@
     "prepublishOnly": "npm run clean && npm run build"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "peerDependencies": {
     "vue": "^3.5.43",
@@ -50,12 +50,12 @@
   },
   "devDependencies": {
     "@vuepress/bundler-vite": "2.0.0-rc.31",
-    "eslint": "^9.39.5",
-    "eslint-plugin-vue": "^10.11.1",
-    "globals": "^15.15.0",
-    "playwright": "^1.56.1",
-    "sass": "^1.77.8",
-    "vue-eslint-parser": "^10.4.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-vue": "10.11.1",
+    "globals": "15.15.0",
+    "playwright": "1.56.1",
+    "sass": "1.77.8",
+    "vue-eslint-parser": "10.4.1",
     "vuepress": "2.0.0-rc.31"
   },
   "publishConfig": {
@@ -63,11 +63,11 @@
   },
   "dependencies": {
     "@vuepress/plugin-active-header-links": "2.0.0-rc.135",
-    "@vuepress/plugin-auto-frontmatter": "^2.0.0-rc.135",
+    "@vuepress/plugin-auto-frontmatter": "2.0.0-rc.134",
     "@vuepress/plugin-back-to-top": "2.0.0-rc.135",
-    "@vuepress/plugin-catalog": "^2.0.0-rc.135",
+    "@vuepress/plugin-catalog": "2.0.0-rc.134",
     "@vuepress/plugin-copy-code": "2.0.0-rc.135",
-    "@vuepress/plugin-feed": "^2.0.0-rc.135",
+    "@vuepress/plugin-feed": "2.0.0-rc.134",
     "@vuepress/plugin-git": "2.0.0-rc.135",
     "@vuepress/plugin-links-check": "2.0.0-rc.135",
     "@vuepress/plugin-medium-zoom": "2.0.0-rc.135",
@@ -76,10 +76,10 @@
     "@vuepress/plugin-seo": "2.0.0-rc.135",
     "@vuepress/plugin-shiki": "2.0.0-rc.135",
     "@vuepress/plugin-sitemap": "2.0.0-rc.135",
-    "@vuepress/plugin-slimsearch": "^2.0.0-rc.135",
+    "@vuepress/plugin-slimsearch": "2.0.0-rc.134",
     "@vuepress/plugin-theme-data": "2.0.0-rc.135",
-    "@vueuse/core": "^15.0.0",
-    "sass": "^1.77.8",
+    "@vueuse/core": "14.4.0",
+    "sass": "1.77.8",
     "vue": "^3.5.43"
   }
 }

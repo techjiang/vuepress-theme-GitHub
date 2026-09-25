@@ -2,7 +2,7 @@ main:
   push:
     - name: verify-theme
       docker:
-        image: node:22
+        image: node:22.20
       stages:
         - name: install
           script: npm install --no-audit --no-fund
@@ -20,7 +20,7 @@ main:
   pull_request:
     - name: verify-theme
       docker:
-        image: node:22
+        image: node:22.20
       stages:
         - name: install
           script: npm install --no-audit --no-fund

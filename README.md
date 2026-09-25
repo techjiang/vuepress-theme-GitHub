@@ -61,7 +61,9 @@ scripts/                          build, clean, lint-adjacent and the three test
 npm install vuepress@2.0.0-rc.31 vuepress-theme-github
 ```
 
-> `vuepress` is a peer dependency. The theme is tested against `2.0.0-rc.31`.
+> `vuepress` is a peer dependency. The theme is tested against `2.0.0-rc.31`,
+> which itself requires **Node.js >= 22.18.0** — the same floor as the theme's
+> own `engines` field, so pin your build image to Node 22 (or newer).
 
 ## Usage
 

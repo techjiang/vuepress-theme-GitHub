@@ -33,7 +33,7 @@ The generated site is plain HTML, CSS and JS, so any static host works:
 
 | Host | What to set |
 | --- | --- |
-| EdgeOne Pages | install `npm ci`, build `npm run build && npm run docs:build`, output `docs/.vuepress/dist`, Node **20** or newer |
+| EdgeOne Pages | install `npm ci`, build `npm run build && npm run docs:build`, output `docs/.vuepress/dist`, Node **22.18** or newer |
 | Vercel | same commands, output directory `docs/.vuepress/dist` |
 | Netlify | same commands, publish directory `docs/.vuepress/dist` |
 | GitHub Pages | run `npm run docs:build`, publish `docs/.vuepress/dist` to the Pages branch |
@@ -69,12 +69,17 @@ missing theme. Always run `npm run build` (the theme) before `npm run docs:build
 
 ## Node version
 
-VuePress `2.0.0-rc.31` and the theme support Node 18 and newer, but EdgeOne
-Pages and Vercel default some projects to an older runtime. Set the Node version
-in the platform settings, or pin it in the repository with an `.nvmrc`:
+The build needs **Node 22.18 or newer**. That is the floor VuePress `2.0.0-rc.31`
+itself declares, and Vite 8 and `@vueuse/core` 15 pull the transitive tree up to
+at least Node 20.19, so anything older fails inside `npm install` before the
+theme is even built. `package.json` declares the same floor in `engines`, and
+CI pins `node:22.20`.
+
+Set the Node version in the platform settings, or pin it in the repository with
+an `.nvmrc`:
 
 ```
-20
+22.20
 ```
 
 ## SPA fallback
