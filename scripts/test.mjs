@@ -28,6 +28,12 @@ import {
 } from '../src/client/utils/resolveSidebarItems.js'
 import { resolvePageNav } from '../src/client/utils/resolvePageNav.js'
 import { resolveEditLink } from '../src/client/utils/resolveEditLink.js'
+import { resolveAuthorLinks } from '../src/client/utils/resolveAuthorLinks.js'
+import {
+  dedentBody,
+  INLINE_BODY_COMPONENTS,
+  inlineComponentBodyPlugin,
+} from '../src/node/utils/inlineComponentBody.js'
 
 let passed = 0
 const cases = []
@@ -224,15 +230,33 @@ test('postsDir collisions between locales are detected', () => {
 
 test('reading time counts prose and never reports zero minutes of text', () => {
   const page = (content) => ({ contentRendered: content })
+  const minutes = (content) => estimateReadingTime(page(content)).minutes
+  const words = (content) => estimateReadingTime(page(content)).words
 
-  eq(estimateReadingTime(page('<p>one two three</p>')), 1)
-  eq(estimateReadingTime(page('')), 0)
+  eq(minutes('<p>one two three</p>'), 1)
+  eq(minutes(''), 0)
   // 400 English words → 2 minutes at 200 wpm.
-  eq(estimateReadingTime(page(`<p>${'word '.repeat(400)}</p>`)), 2)
+  eq(minutes(`<p>${'word '.repeat(400)}</p>`), 2)
   // CJK is counted per character, not per space delimited word.
-  ok(estimateReadingTime(page(`<p>${'中文'.repeat(500)}</p>`)) >= 2)
+  ok(minutes(`<p>${'中文'.repeat(500)}</p>`) >= 2)
   // Markup is not counted as text.
-  eq(estimateReadingTime(page('<a href="https://example.com/a-b-c-d-e-f">x</a>')), 1)
+  eq(minutes('<a href="https://example.com/a-b-c-d-e-f">x</a>'), 1)
+
+  // The count is what the card shows next to the estimate, so it has to come
+  // from the same pass rather than counting markup.
+  eq(words('<p>one two three</p>'), 3)
+  // Tag names and attribute values are not words, and neither is the value of a
+  // query string an entity was decoded into.
+  eq(words('<p>one</p><p class="two three four">five</p>'), 2)
+  eq(words('<a href="/search?q=a&amp;b=two">link</a>'), 1)
+  // A decorative `&nbsp;` is a space, not a word called "nbsp".
+  eq(words('<p>a&nbsp;b</p>'), 2)
+  // An entity in text is one character, and the ampersand it decodes to is a
+  // separator rather than a letter, so `a & b` stays two words.
+  eq(words('<p>a &amp; b</p>'), 2)
+  eq(words("<p>fish &amp; chips &amp; peas</p>"), 3)
+  // An empty page has no words, so the estimate stays at zero minutes.
+  eq(words(''), 0)
 })
 
 test('the table of contents nests by document order, not by absolute level', () => {
@@ -314,9 +338,219 @@ test('the published tarball ships every file the install scripts need', () => {
   }
 })
 
+test('author links keep only entries that can be rendered, and mark real URLs', () => {
+  // The footer and `WAuthor` used to filter this list differently, so one
+  // option rendered two ways depending on where it appeared.
+  eq(
+    resolveAuthorLinks([
+      { name: '站点', link: 'https://docs.asoe.cn' },
+      { name: 'QQ 群', link: '291974598' },
+    ]),
+    [
+      { name: '站点', link: 'https://docs.asoe.cn', icon: '', isExternal: true },
+      { name: 'QQ 群', link: '291974598', icon: '', isExternal: false },
+    ],
+  )
+
+  // A group number is not a URL: turned into an `href` it is a link that goes
+  // nowhere and copies out wrong.
+  eq(resolveAuthorLinks([{ name: 'QQ', link: '291974598' }])[0].isExternal, false)
+  eq(resolveAuthorLinks([{ name: 'x', link: 'mailto:a@b.c' }])[0].isExternal, false)
+  eq(resolveAuthorLinks([{ name: 'x', link: '/relative' }])[0].isExternal, false)
+  eq(resolveAuthorLinks([{ name: 'x', link: 'http://a.cn' }])[0].isExternal, true)
+
+  // An entry with a link but no name still renders, named after its URL.
+  eq(resolveAuthorLinks([{ link: 'https://a.cn' }])[0].name, 'https://a.cn')
+
+  // Nonsense is dropped rather than rendered as an empty row.
+  eq(resolveAuthorLinks([{}, null, { name: '' }]), [])
+  eq(resolveAuthorLinks(undefined), [])
+  eq(resolveAuthorLinks('not an array'), [])
+})
+
+test('a heading offset is read from the stylesheet, not recomputed', () => {
+  // The scroll spy and the browser's own anchor scrolling have to agree on the
+  // offset, or clicking an entry highlights the one above it. The component
+  // reads `scroll-margin-top` from a rendered heading for exactly this reason,
+  // and this pins the stylesheet half of the contract: the offset lives on the
+  // headings, and `html` must not add a second one.
+  const markdown = readFileSync(new URL('../src/client/styles/markdown.scss', import.meta.url), 'utf8')
+  const base = readFileSync(new URL('../src/client/styles/base.scss', import.meta.url), 'utf8')
+
+  const headingRule = markdown.slice(markdown.indexOf('h2,'))
+  ok(
+    /scroll-margin-top:\s*calc\(var\(--github-navbar-height\)/.test(headingRule),
+    'headings must carry scroll-margin-top so an anchor lands below the navbar',
+  )
+  ok(
+    !/scroll-padding-top/.test(base.replace(/\/\/[^\n]*/gu, '')),
+    'html must not set scroll-padding-top: it adds to the heading scroll-margin-top and doubles the offset',
+  )
+})
+
+test('scroll container ancestors never break the sticky navbar', () => {
+  // Any element with `overflow-x: hidden | auto | scroll` becomes the scroll
+  // container for its descendants, and a `position: sticky` navbar inside it
+  // then sticks to *that* box instead of the viewport — it quietly scrolls away
+  // with the page. Only `visible` and `clip` avoid this.
+  //
+  // The rule is checked on the elements that can actually contain the navbar:
+  // the document roots and the layout shell. A short lived transition class on
+  // an inner list (the sidebar collapse animation) is not one of them.
+  const LAYOUT_SELECTORS = ['html', 'body', '.github-theme', '.github-theme-container']
+  const CLIPPING = /overflow(-x|-y)?:\s*(hidden|auto|scroll)/u
+
+  for (const file of ['base.scss', 'layout.scss']) {
+    const source = readFileSync(new URL(`../src/client/styles/${file}`, import.meta.url), 'utf8')
+
+    for (const rule of source.matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+      const [, rawSelector, body] = rule
+      const selector = rawSelector.trim()
+      const withoutComments = body.replace(/\/\/[^\n]*/gu, '')
+      if (!CLIPPING.test(withoutComments)) continue
+      if (!LAYOUT_SELECTORS.some((target) => selector.split(',').some((part) => part.trim() === target))) {
+        continue
+      }
+
+      // The mobile drawer lock is intentional and reverted on close: the drawer
+      // is a modal, so the page behind it is meant to be frozen.
+      if (/github-drawer-open/u.test(selector)) continue
+
+      ok(
+        false,
+        `${file}: "${selector}" clips its overflow, which turns it into a scroll container and breaks the sticky navbar`,
+      )
+    }
+  }
+
+  // And the positive half: the bare `html` / `body` rules must be `clip`, so a
+  // stray wide child is still contained without the side effect. Comments are
+  // stripped first — they mention `hidden` on purpose, explaining the bug.
+  const base = readFileSync(new URL('../src/client/styles/base.scss', import.meta.url), 'utf8')
+  const stripped = base.replace(/\/\/[^\n]*/gu, '')
+  const rootRules = [...stripped.matchAll(/(?:^|\n)(html|body)\s*\{([^{}]*)\}/gu)].map((m) => m[2])
+
+  ok(rootRules.length >= 2, 'expected the bare html and body rules in base.scss')
+  for (const body of rootRules) {
+    ok(
+      /overflow-x:\s*clip/u.test(body),
+      'the bare html and body rules must use `overflow-x: clip` so a wide child cannot break the sticky navbar',
+    )
+  }
+})
+
+test('the 404 view keeps the skip link contract of the main layout', () => {
+  // The 404 page is rendered by its own layout, and it is the page a reader is
+  // most likely to land on from a stale link. It had no skip link, no id on
+  // `main`, and no heading at all — the outline started at a paragraph.
+  const layout = readFileSync(new URL('../src/client/layouts/NotFound.vue', import.meta.url), 'utf8')
+  ok(/github-skip-link/u.test(layout), 'the 404 layout must render the skip link')
+  ok(/id="github-main-content"/u.test(layout), 'the 404 main landmark needs the skip link target id')
+
+  const notFound = readFileSync(
+    new URL('../src/client/components/GithubNotFound.vue', import.meta.url),
+    'utf8',
+  )
+  ok(/<h1/u.test(notFound), 'the 404 view must have an h1: a page with no heading has no outline')
+  ok(/aria-hidden="true"/u.test(notFound), 'the decorative 404 digits must be hidden from screen readers')
+})
+
+test('contributor avatars are named and never render as an empty anchor', () => {
+  // The git plugin reports `{ name, username, email, commits }` — no `avatar`,
+  // and an empty `username` on hosts that do not expose one. Reading those
+  // fields directly rendered `<a title="">` with nothing inside, one invisible
+  // tab stop per contributor.
+  const meta = readFileSync(
+    new URL('../src/client/components/GithubPageMeta.vue', import.meta.url),
+    'utf8',
+  )
+
+  ok(/contributor\.name/u.test(meta), 'the contributor label must fall back to `name`')
+  ok(!/contributor\.avatar \|\|/u.test(meta) || /contributor\.username/u.test(meta), 'avatar must be derived, not read raw')
+  ok(!/<a[^>]*v-for="contributor/u.test(meta), 'a contributor with no profile URL is not an anchor')
+})
+
+test('a container component renders its body as markdown, not as source', async () => {
+  // A component written into markdown used to reach the reader with its body
+  // exactly as the author typed it: `` `code` `` and `**bold**` showed up
+  // literally inside every note and card of the documentation.
+  //
+  // The fix runs at build time, in `markdown-it`, so this drives a real
+  // renderer rather than asserting on a string transform alone.
+  const { createMarkdown } = await import('@vuepress/markdown')
+  const md = createMarkdown()
+  md.use(inlineComponentBodyPlugin)
+  const rendered = (source) => md.render(source)
+
+  // Inline markup.
+  const note = rendered('<WNote type="tip" title="t">\n  `code` and **bold**\n</WNote>')
+  ok(/<code[^>]*>code<\/code>/u.test(note), `inline code not rendered: ${note}`)
+  ok(note.includes('<strong>bold</strong>'), `bold not rendered: ${note}`)
+  ok(!note.includes('`code`'), 'the source of an inline code span leaked through')
+
+  // A list. `renderInline` would have flattened this to the literal "- a - b".
+  const list = rendered('<WNote>\n  - first\n  - second\n</WNote>')
+  ok(list.includes('<li>first</li>'), `a list body was not rendered: ${list}`)
+  ok(list.includes('<li>second</li>'), `a list body lost its second item: ${list}`)
+
+  // Two paragraphs. A blank line inside the body splits it across tokens, which
+  // is why the rewrite has to happen before parsing — this is the case that a
+  // token based implementation silently dropped.
+  const twoParagraphs = rendered('<WNote>\n  first para.\n\n  second para.\n</WNote>')
+  ok(twoParagraphs.includes('<p>first para.</p>'), `first paragraph lost: ${twoParagraphs}`)
+  ok(twoParagraphs.includes('<p>second para.</p>'), `second paragraph lost: ${twoParagraphs}`)
+
+  // Prose and a fence together, which is what the release notes look like.
+  const mixed = rendered('<WNote>\n  prose with `code`:\n\n  ```\n  err\n  ```\n\n  after.\n</WNote>')
+  ok(/<code[^>]*>code<\/code>/u.test(mixed), `prose before a fence was not rendered: ${mixed}`)
+  ok(mixed.includes('<pre'), `a code fence in the body was not rendered: ${mixed}`)
+  ok(mixed.includes('after.'), `the text after a fence was lost: ${mixed}`)
+
+  // A link in a card body goes through the router as usual.
+  const card = rendered('<WCard title="x" link="/guide/">\n见 [指南](/guide/)。\n</WCard>')
+  ok(card.includes('/guide/'), `a link in a card body was not rendered: ${card}`)
+
+  // A nested component stays a component — it is Vue's job, not markdown's.
+  const nested = rendered('<WNote>\n  <WMark>x</WMark>\n</WNote>')
+  ok(nested.includes('<WMark>'), `a nested component was mangled: ${nested}`)
+
+  // Empty bodies, and components that are not listed, are left alone.
+  eq(rendered('<WNote></WNote>').trim(), '<WNote></WNote>')
+  const untouched = rendered('<WUnknown>\n  `not rendered`\n</WUnknown>')
+  ok(untouched.includes('`not rendered`'), 'an unlisted component body was rewritten')
+
+  // A component used inline, with no body block, still works.
+  const inline = rendered('text before <WNote>`a`</WNote> after')
+  ok(/<code[^>]*>a<\/code>/u.test(inline), `an inline component body was not rendered: ${inline}`)
+
+  // Every component documented as taking markdown is listed.
+  for (const name of ['WNote', 'WCard', 'WDetails', 'WStep']) {
+    ok(INLINE_BODY_COMPONENTS.includes(name), `${name} must have its body rendered as markdown`)
+  }
+})
+
+test('a component body keeps the indentation inside its code fence', () => {
+  // Dedenting the body is layout cleanup. Applying it inside a fence would
+  // silently reflow the code the author wrote, so those lines are skipped when
+  // the common indent is worked out *and* when it is removed.
+  const body = '\n  prose:\n\n  ```js\n  if (x) {\n    y()\n  }\n  ```\n'
+
+  eq(
+    dedentBody(body),
+    '\nprose:\n\n```js\nif (x) {\n  y()\n}\n```\n',
+    'the code inside a fence must keep its relative indentation',
+  )
+
+  // A one line fence, and one with no body indent at all.
+  eq(dedentBody('plain'), 'plain')
+  eq(dedentBody('\n    a\n    b\n'), '\na\nb\n')
+})
+
 for (const [name, fn] of cases) {
   try {
-    fn()
+    // Awaited: a case may need to boot a real markdown renderer, and a
+    // floating promise would report success before the assertions ran.
+    await fn()
     passed += 1
     console.log(`ok   ${name}`)
   } catch (error) {

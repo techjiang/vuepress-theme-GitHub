@@ -40,6 +40,15 @@ const onDrawerClick = (event) => {
   if (event.target.closest('a')) close()
 }
 
+/**
+ * Opening moves focus into the drawer, which the composable does; it needs the
+ * previous state to know whether it is opening or closing.
+ */
+const toggleDrawer = () => {
+  if (isDrawerOpen.value) close()
+  else isDrawerOpen.value = true
+}
+
 const stopDrawerNavigate = onDrawerNavigate(close)
 onUnmounted(stopDrawerNavigate)
 
@@ -98,7 +107,7 @@ watch(routePath, close)
         :aria-expanded="isDrawerOpen"
         aria-controls="github-navbar-drawer"
         :aria-label="themeLocale.toggleSidebar ?? 'Toggle navigation'"
-        @click="isDrawerOpen = !isDrawerOpen"
+        @click="toggleDrawer"
       >
         <svg
           viewBox="0 0 16 16"
@@ -125,6 +134,9 @@ watch(routePath, close)
         v-if="isDrawerOpen"
         id="github-navbar-drawer"
         class="github-navbar-drawer"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="themeLocale.sidebarLabel || themeLocale.toggleSidebar || 'Navigation'"
         @click="onDrawerClick"
       >
         <GithubNavbarLinks />

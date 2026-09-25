@@ -11,6 +11,7 @@
 | 博客 | 文章列表、标签页、归档、分页 |
 | 首页 | frontmatter 驱动的 Hero、actions 与特性网格 |
 | 组件库 | `WCard`、`WSteps`、`Badge`、`FriendLinks`、`WNote`、`WRepoCard` |
+| 阅读体验 | 顶部阅读进度条、带编号的页内目录、代码块语言标签与复制、阅读时间与字数 |
 | 多语言 | 每个 locale 独立的头部/侧边栏、独立的博客路由与翻译文案 |
 
 ## 章节
@@ -20,6 +21,7 @@
 - [配置参考](/guide/configuration.md) —— 主题理解的每一个选项
 - [博客](/guide/blog.md) —— 文章如何变成列表、标签与归档
 - [搜索](/guide/search.md) —— 本地搜索索引与其选项
+- [阅读体验](/guide/reading.md) —— 进度条、页内目录、代码块、阅读时间与字数
 - [多语言](/guide/i18n.md) —— 多语言站点与翻译文案
 - [部署](/guide/deployment.md) —— 静态托管与常见失败
 - [开发文档](/guide/development.md) —— 主题内部是怎么搭起来的

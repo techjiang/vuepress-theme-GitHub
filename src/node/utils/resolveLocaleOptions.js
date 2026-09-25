@@ -23,6 +23,25 @@ export const DEFAULT_LOCALE_DATA = {
   author: null,
   tags: 'Tags',
   skipToContent: 'Skip to content',
+  archiveMonths: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
+  noDatedPosts: 'No dated posts yet.',
+  paginationLabel: 'Pagination',
+  breadcrumbLabel: 'Breadcrumb',
+  codeBlockLabel: 'Copy code',
+  codeBlockCopied: 'Copied',
   blog: {
     title: 'Blog',
     intro: '',
@@ -37,7 +56,9 @@ export const DEFAULT_LOCALE_DATA = {
     backToBlog: 'Back to blog',
     prevPage: 'Newer posts',
     nextPage: 'Older posts',
+    // `:minutes` and `:words` are replaced with the numbers of the post.
     readingTime: ':minutes min read',
+    words: ':words words',
     toc: 'On this page',
   },
 }
@@ -64,6 +85,12 @@ const DEFAULT_LOCALE_OPTIONS = {
   backToTop: true,
   toggleColorMode: true,
   search: true,
+  // Feature switches that would otherwise mean forking the theme: each one
+  // removes both the markup and the work behind it.
+  progressBar: true,
+  numbered: true,
+  codeBlockLanguage: true,
+  drawerTrapFocus: true,
 
 
   blog: {

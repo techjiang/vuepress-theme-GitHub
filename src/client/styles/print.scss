@@ -1,9 +1,17 @@
+// Print: everything that only makes sense on screen disappears, and the article
+// takes the full width of the sheet.
+//
+// The list is edited here rather than in each block so a new chrome element has
+// exactly one place to be registered — forgetting it means it shows up in the
+// middle of a printed page, which is the kind of thing nobody checks twice.
 @media print {
   .github-navbar,
   .github-sidebar,
   .github-toc,
   .github-page-nav,
   .github-back-to-top,
+  .github-reading-progress,
+  .github-code-copy,
   .slimsearch-button {
     display: none !important;
   }
@@ -11,5 +19,32 @@
   .github-theme-container {
     display: block;
     max-width: none;
+  }
+
+  // The main column is a flex row on screen; on paper the table of contents is
+  // gone and the leftover gap would push the text off the left edge.
+  .github-theme-main {
+    padding: 0;
+  }
+
+  // A link is only useful on paper if its target is visible.
+  .github-markdown-body a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    color: var(--github-fg-muted);
+    word-break: break-all;
+  }
+
+  // Long code lines must wrap instead of being clipped by the print engine.
+  .github-markdown-body pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .github-post-item,
+  .github-archive-year,
+  .w-card,
+  .w-step {
+    break-inside: avoid;
   }
 }

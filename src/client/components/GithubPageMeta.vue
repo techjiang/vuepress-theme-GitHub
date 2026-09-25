@@ -22,11 +22,39 @@ const lastUpdated = computed(() => {
   return page.value.git?.updatedTime ?? 0
 })
 
+/**
+ * Contributors of the page, shaped for rendering.
+ *
+ * The git plugin reports `{ name, username, email, commits }`; `username` is
+ * empty on a host that does not expose one (CNB does not), and there is no
+ * `avatar` at all. Reading `username` and `avatar` directly produced an empty,
+ * invisible anchor per contributor — `<a title="">` with nothing inside — which
+ * is both a rendering bug and an accessibility one (a focusable link with no
+ * accessible name). The avatar URL is therefore derived from the username when
+ * there is one, and every other field falls back to `name`/`email`.
+ */
+const contributorLabel = (contributor) =>
+  contributor.username || contributor.name || contributor.email || ''
+
 const contributors = computed(() => {
   if (themeLocale.value.contributors === false || frontmatter.value.contributors === false) {
     return []
   }
-  return page.value.git?.contributors ?? []
+
+  return (page.value.git?.contributors ?? [])
+    .map((contributor) => {
+      const label = contributorLabel(contributor)
+      return {
+        label,
+        avatar:
+          contributor.avatar ||
+          (contributor.username
+            ? `https://avatars.githubusercontent.com/${contributor.username}?size=40`
+            : ''),
+        commits: contributor.commits ?? 0,
+      }
+    })
+    .filter((contributor) => contributor.label)
 })
 
 const formatDate = (timestamp) => {
@@ -83,20 +111,30 @@ const formatDate = (timestamp) => {
         class="github-contributors"
       >
         <span class="github-contributors-text">{{ themeLocale.contributorsText ?? 'Contributors' }}:</span>
-        <a
+        <!-- A `span`, not an `a`: the theme has no profile URL to point at, and
+             an anchor without an `href` is not a link — it only added an empty
+             tab stop per contributor. The name is in the markup so the avatar
+             has an accessible name even when the image fails to load. -->
+        <span
           v-for="contributor in contributors"
-          :key="contributor.username ?? contributor.email"
+          :key="contributor.label"
           class="github-contributor"
-          :title="contributor.username ?? contributor.email"
+          :title="contributor.label"
         >
           <img
             v-if="contributor.avatar"
             class="github-contributor-avatar"
             :src="contributor.avatar"
-            :alt="contributor.username ?? contributor.email"
+            :alt="contributor.label"
             loading="lazy"
           />
-        </a>
+          <span
+            v-else
+            class="github-contributor-initial"
+            aria-hidden="true"
+          >{{ contributor.label.slice(0, 1).toUpperCase() }}</span>
+          <span class="github-contributor-name">{{ contributor.label }}</span>
+        </span>
       </span>
     </div>
   </footer>

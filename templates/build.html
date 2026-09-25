@@ -14,13 +14,22 @@
       html,
       body {
         background-color: var(--github-canvas-default);
+        /* Tells the browser which colors it may use for native surfaces
+           (scrollbars, form controls) before the stylesheet loads. */
+        color-scheme: light dark;
       }
     </style>
     <script>
       // Resolve the color scheme before first paint to avoid a flash. Must stay
       // in sync with `setupDarkMode` in src/client/composables/useDarkMode.js.
       const storageKey = 'github-theme-color-scheme'
-      const stored = localStorage.getItem(storageKey)
+      let stored = null
+      try {
+        stored = localStorage.getItem(storageKey)
+      } catch (error) {
+        // Safari in a private window throws on access; the system preference is
+        // then the only signal, which is still better than a flash.
+      }
       const systemDark =
         window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
       const isDark = stored === null ? systemDark : stored === 'true'

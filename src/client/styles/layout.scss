@@ -25,6 +25,15 @@
   padding: 24px 0 64px;
 }
 
+// The home view owns its own full width band layout (the hero bleeds edge to
+// edge), so the `main` wrapper only has to be the landmark: no `max-width`, no
+// padding of its own.
+.github-theme-main-home {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
 .github-theme-main > .github-page {
   max-width: var(--github-content-width);
   margin: 0;
@@ -197,4 +206,24 @@
   .github-theme-main > .github-page {
     max-width: 100%;
   }
+}
+
+// Reading progress. The width is driven by a custom property the scroll handler
+// writes directly, so scrolling never triggers a Vue re-render.
+.github-reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 150;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+  background-color: transparent;
+}
+
+.github-reading-progress-value {
+  display: block;
+  width: calc(var(--github-progress, 0) * 100%);
+  height: 100%;
+  background-color: var(--github-accent-emphasis);
 }

@@ -27,6 +27,7 @@ export default defineUserConfig({
 
     navbar: [
       { text: '指南', link: '/guide/' },
+      { text: '阅读体验', link: '/guide/reading.md' },
       {
         text: '组件',
         children: [
@@ -52,6 +53,7 @@ export default defineUserConfig({
             '/guide/configuration.md',
             '/guide/blog.md',
             '/guide/search.md',
+            '/guide/reading.md',
             '/guide/i18n.md',
             '/guide/deployment.md',
           ],
@@ -96,6 +98,25 @@ export default defineUserConfig({
     sidebarLabel: '文档导航',
     tocTitle: '本页目录',
     skipToContent: '跳到正文',
+    paginationLabel: '翻页',
+    breadcrumbLabel: '面包屑',
+    codeBlockLabel: '复制代码',
+    codeBlockCopied: '已复制',
+    noDatedPosts: '还没有带日期的文章。',
+    archiveMonths: [
+      '一月',
+      '二月',
+      '三月',
+      '四月',
+      '五月',
+      '六月',
+      '七月',
+      '八月',
+      '九月',
+      '十月',
+      '十一月',
+      '十二月',
+    ],
     pageNavPrev: '上一页',
     pageNavNext: '下一页',
     siteNavLabel: '站点导航',
@@ -139,6 +160,7 @@ export default defineUserConfig({
       prevPage: '更新的文章',
       nextPage: '更早的文章',
       readingTime: '预计阅读 :minutes 分钟',
+      words: ':words 字',
       toc: '本页目录',
     },
 

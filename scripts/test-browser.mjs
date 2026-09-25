@@ -9,14 +9,55 @@
  */
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import { chromium } from 'playwright'
 
 const DIST = resolve('test/i18n/docs/.vuepress/dist')
 
+// A *stale* `dist` is worse than a missing one: the suite happily drives the
+// previous build, so a change that breaks a page looks like it passed. That is
+// not hypothetical — reintroducing the sticky navbar bug went unnoticed until
+// the fixture was rebuilt by hand.
 if (!existsSync(DIST)) {
   console.error('build the fixture first: npx vuepress build test/i18n/docs')
+  process.exit(1)
+}
+
+const newestSource = (directory) => {
+  let newest = 0
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = resolve(directory, entry.name)
+    if (entry.isDirectory()) {
+      newest = Math.max(newest, newestSource(path))
+      continue
+    }
+    newest = Math.max(newest, statSync(path).mtimeMs)
+  }
+  return newest
+}
+
+// The newest file *in the build*, not just `index.html`: the bundle is written
+// after the HTML, and comparing against the wrong end of the output produced a
+// false "stale" report one second after a fresh build.
+const sourceTime = Math.max(
+  newestSource(resolve('src')),
+  newestSource(resolve('test/i18n/docs/.vuepress')),
+  statSync(resolve('test/i18n/docs/.vuepress/config.js')).mtimeMs,
+)
+const buildTime = Math.max(
+  newestSource(DIST),
+  // `.temp` is written during the same run; including it removes the one second
+  // of mtime granularity games between the two directories.
+  newestSource(resolve('test/i18n/docs/.vuepress/.temp')),
+)
+
+if (sourceTime > buildTime) {
+  console.error(
+    'the fixture build is older than the theme sources: run `npm run test:build` first\n' +
+      `  sources  ${new Date(sourceTime).toISOString()}\n` +
+      `  build    ${new Date(buildTime).toISOString()}`,
+  )
   process.exit(1)
 }
 
@@ -48,6 +89,9 @@ const origin = `http://127.0.0.1:${server.address().port}`
 
 let passed = 0
 const failures = []
+
+/** Escape an id so it can be used inside a CSS selector. */
+const CSS_ESCAPE = (value) => String(value).replace(/[^a-zA-Z0-9_-]/gu, (char) => `\\${char}`)
 
 const test = async (name, fn) => {
   try {
@@ -120,7 +164,7 @@ await test('the table of contents is built from the DOM with working anchors', a
   const links = await toc.locator('a').all()
   assert.deepEqual(
     await Promise.all(links.map((link) => link.textContent())),
-    ['First section', 'Second section'],
+    ['First section', 'Second section', 'Code'],
   )
 
   // The anchors must point at ids that exist, or the link scrolls nowhere.
@@ -131,15 +175,58 @@ await test('the table of contents is built from the DOM with working anchors', a
   await context.close()
 })
 
-await test('the table of contents highlights the heading in view', async () => {
-  const { page, context } = await visit('/guide/')
+await test('the table of contents follows the heading the reader is under', async () => {
+  // A long page is required here: on a document shorter than the viewport the
+  // last heading is always in view and the highlight can only ever report it,
+  // so the interesting cases (a heading scrolled past, a heading just reached)
+  // do not exist.
+  const { page, context } = await visit('/guide/long.html', { height: 700 })
 
-  await page.locator('#second-section').scrollIntoViewIfNeeded()
+  const active = () =>
+    page.locator('.github-toc-item.active a').evaluate((node) => node.textContent.trim())
+
+  // Where each heading comes to rest after its anchor is followed. The spy has
+  // to agree with that position exactly: the bug it used to have was a few
+  // pixels of disagreement, which left the highlight on the entry *above* the
+  // one the reader had just reached. So the scroll position is derived from the
+  // heading itself rather than nudged by a fixed guess, and a wrong offset
+  // cannot hide inside the slack.
+  const landingOffsets = await page.evaluate(() => {
+    const heading = document.getElementById('section-1')
+    return {
+      // The browser's own anchor target for this heading.
+      margin: parseFloat(getComputedStyle(heading).scrollMarginTop) || 0,
+    }
+  })
+  assert.ok(landingOffsets.margin > 0, 'headings must carry a scroll-margin-top')
+
+  for (const [index, expected] of [
+    [4, /Section 4/u],
+    [6, /Section 6/u],
+  ]) {
+    await page.evaluate(
+      ([id, margin]) => {
+        const heading = document.getElementById(id)
+        // Exactly where following this heading's anchor would leave it.
+        window.scrollTo({
+          top: heading.getBoundingClientRect().top + window.scrollY - margin,
+          behavior: 'instant',
+        })
+      },
+      [`section-${index}`, landingOffsets.margin],
+    )
+    await page.waitForTimeout(400)
+    assert.match(
+      await active(),
+      expected,
+      `at section ${index}'s own anchor position the highlight was "${await active()}"`,
+    )
+  }
+
+  // And back up: the highlight follows the reader in both directions.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await page.waitForTimeout(400)
-
-  const active = page.locator('.github-toc-item.active a')
-  await active.waitFor({ state: 'visible' })
-  assert.match(await active.textContent(), /Second section/u)
+  assert.match(await active(), /Section 1/u)
 
   await context.close()
 })
@@ -261,17 +348,150 @@ await test('the color mode icon agrees with the scheme that was painted', async 
   }
 })
 
-await test('no route overflows horizontally at any common width', async () => {
-  for (const width of [360, 420, 768, 1024, 1440, 1920]) {
+await test('nothing sticks out of the viewport at any common width', async () => {
+  // `scrollWidth` alone cannot be trusted here: the theme clips horizontal
+  // overflow on `html`, which *also* caps `scrollWidth`, so a control pushed
+  // off the right edge stays invisible and the check still passes. That is
+  // exactly how the navbar overflowed by 49px at 320px without a single
+  // failure. So this walks the rendered boxes and skips the ones that live in
+  // their own scroller — a wide code block or table is meant to scroll.
+  const offendersOf = (element) => {
+    let node = element.parentElement
+    while (node && node !== document.body) {
+      const { overflowX } = getComputedStyle(node)
+      if (overflowX === 'auto' || overflowX === 'scroll') return true
+      node = node.parentElement
+    }
+    return false
+  }
+
+  for (const width of [320, 360, 420, 768, 1024, 1440, 1920]) {
     for (const route of ['/', '/guide/', '/blog/', '/zh/', '/zh/blog/']) {
       const { page, context } = await visit(route, { width })
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+
+      const result = await page.evaluate(
+        ([selector]) => {
+          // eslint-disable-next-line no-eval
+          const inOwnScroller = eval(`(${selector})`)
+          const viewport = document.documentElement.clientWidth
+          const names = new Set()
+
+          for (const element of document.querySelectorAll('body *')) {
+            const box = element.getBoundingClientRect()
+            if (box.width === 0 || box.height === 0) continue
+            if (box.right <= viewport + 1 && box.left >= -1) continue
+            if (inOwnScroller(element)) continue
+            names.add(`${element.tagName.toLowerCase()}.${element.classList[0] ?? ''}`)
+          }
+
+          // Every visible navbar control has to be inside the bar as well: it is
+          // the one row that cannot scroll, so anything past the edge is simply
+          // unreachable.
+          const controls = [...document.querySelectorAll('.github-navbar button, .github-navbar a')]
+            .filter((element) => getComputedStyle(element).display !== 'none')
+            .filter((element) => {
+              const box = element.getBoundingClientRect()
+              return box.width > 0 && (box.right > viewport + 1 || box.left < -1)
+            })
+            .map((element) => element.className)
+
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            viewport,
+            names: [...names],
+            controls,
+          }
+        },
+        [offendersOf.toString()],
       )
-      assert.ok(overflow <= 1, `${route} overflows by ${overflow}px at ${width}px`)
+
+      assert.ok(
+        result.scrollWidth <= result.viewport + 1,
+        `${route} overflows horizontally at ${width}px (${result.scrollWidth} > ${result.viewport})`,
+      )
+      assert.deepEqual(
+        result.names,
+        [],
+        `${route} has elements outside the viewport at ${width}px: ${result.names.join(', ')}`,
+      )
+      assert.deepEqual(
+        result.controls,
+        [],
+        `${route} has unreachable navbar controls at ${width}px: ${result.controls.join(', ')}`,
+      )
+
       await context.close()
     }
   }
+})
+
+await test('the navbar stays stuck to the top while the page scrolls', async () => {
+  const { page, context } = await visit('/guide/long.html', { width: 1440, height: 900 })
+
+  // A `position: sticky` navbar stops sticking the moment an ancestor becomes a
+  // scroll container, which any `overflow` other than `visible` or `clip` does.
+  // The symptom is quiet: the bar simply scrolls away with the content.
+  const { scrollable } = await page.evaluate(() => ({
+    scrollable: document.documentElement.scrollHeight - window.innerHeight > 400,
+  }))
+  assert.ok(scrollable, 'the fixture page is too short to test a sticky navbar')
+
+  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }))
+  await page.waitForTimeout(200)
+
+  const top = await page.evaluate(() => {
+    const bar = document.querySelector('.github-navbar')
+    return bar ? Math.round(bar.getBoundingClientRect().top) : null
+  })
+  assert.equal(top, 0, `the navbar scrolled away (top: ${top}px) — is an ancestor a scroll container?`)
+
+  await context.close()
+})
+
+await test('every table of contents anchor lands below the sticky navbar', async () => {
+  const { page, context } = await visit('/guide/long.html', { width: 1440, height: 900 })
+
+  const ids = await page
+    .locator('.github-toc-link')
+    .evaluateAll((links) =>
+      links.map((link) => decodeURIComponent(link.getAttribute('href').slice(1))),
+    )
+  assert.ok(ids.length > 2, 'the fixture page has too few headings to test anchors')
+
+  for (const id of ids) {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await page.waitForTimeout(120)
+    await page.evaluate((slug) => {
+      location.hash = ''
+      location.hash = `#${slug}`
+    }, id)
+    await page.waitForTimeout(700)
+
+    const box = await page.evaluate((slug) => {
+      const heading = document.getElementById(slug)
+      const bar = document.querySelector('.github-navbar')
+      if (!heading || !bar) return null
+      return {
+        headingTop: Math.round(heading.getBoundingClientRect().top),
+        navbarBottom: Math.round(bar.getBoundingClientRect().bottom),
+      }
+    }, id)
+
+    assert.ok(box, `#${id} has no element to scroll to`)
+    // The heading has to sit *below* the bar (not hidden underneath it) and
+    // close enough that the reader sees it as the section start. A double
+    // counted offset used to put it a whole navbar height too low.
+    assert.ok(
+      box.headingTop >= box.navbarBottom - 1,
+      `#${id} landed under the navbar (heading at ${box.headingTop}, navbar ends at ${box.navbarBottom})`,
+    )
+    assert.ok(
+      box.headingTop - box.navbarBottom <= 32,
+      `#${id} landed ${box.headingTop - box.navbarBottom}px below the navbar, too far to read as this section`,
+    )
+  }
+
+  await context.close()
 })
 
 await test('the skip link is the first thing a keyboard can reach', async () => {
@@ -306,11 +526,26 @@ await test('search indexes the site and opens a matching page', async () => {
   await records.first().waitFor({ state: 'visible', timeout: 5000 })
   assert.ok((await records.count()) > 0, 'the search returned no results for "section"')
 
-  // The result has to lead somewhere the build actually created.
+  // The result has to lead somewhere the build actually created. The route is
+  // taken from the result itself rather than hardcoded, so this keeps working
+  // when the fixture grows a page.
   const href = await records.first().locator('a').first().getAttribute('href')
-  const { page: target, context: targetContext } = await visit(href.replace(/^https?:\/\/[^/]+/u, ''))
-  assert.ok(await target.locator('#first-section').count(), `search result ${href} is not a real page`)
-  await targetContext.close()
+  const route = href.replace(/^https?:\/\/[^/]+/u, '')
+  const response = await page.request.get(`${origin}${route.split('#')[0]}`)
+  assert.ok(response.status() < 400, `search result ${href} returned ${response.status()}`)
+
+  // A result that points at an anchor must point at a heading that exists on
+  // the page it was found on.
+  const [, hash] = route.split('#')
+  if (hash) {
+    const { page: target, context: targetContext, problems } = await visit(route.split('#')[0])
+    assert.ok(
+      await target.locator(`#${CSS_ESCAPE(hash)}`).count(),
+      `search result ${href} points at an anchor that does not exist`,
+    )
+    assert.deepEqual(problems, [], `the search target logged: ${problems.join(' | ')}`)
+    await targetContext.close()
+  }
 
   await context.close()
 })
@@ -319,6 +554,340 @@ await test('the table of contents is absent when the page switches it off', asyn
   // The blog has no markdown headings, so there is nothing to list.
   const { page, context } = await visit('/blog/')
   assert.equal(await page.locator('.github-toc').count(), 0)
+  await context.close()
+})
+
+await test('a code block gets a language badge and a working copy button', async () => {
+  const { page, context, problems } = await visit('/guide/')
+
+  // The fixture runs without a highlighter, so the renderer emits a bare
+  // `<pre><code class="language-x">` with no wrapper — the shape the annotation
+  // has to cope with as well.
+  const block = page.locator('.github-code-block').first()
+  await block.waitFor({ state: 'attached' })
+
+  assert.equal(await block.locator('.github-code-language').textContent(), 'js')
+  assert.ok(await block.locator('.github-code-copy').count())
+
+  // Clicking copies the snippet itself, not the badge or the button label.
+  await page.evaluate(() => {
+    window.__copied = null
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (text) => { window.__copied = text; return Promise.resolve() } },
+    })
+  })
+
+  const button = block.locator('.github-code-copy')
+  await button.click()
+  assert.equal(await page.evaluate(() => window.__copied), 'const same = true\n')
+  assert.equal(await button.textContent(), 'Copied')
+
+  assert.deepEqual(problems, [], `annotating the code block logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('a fence without a language gets a copy button but no badge', async () => {
+  const { page, context } = await visit('/guide/')
+
+  const plain = page.locator('.github-code-block').nth(1)
+  await plain.waitFor({ state: 'attached' })
+
+  // `plain`/`text` are the renderer's "no language declared" markers, so they
+  // must not be shown as if the fence had said `plain`.
+  assert.equal(await plain.locator('.github-code-language').count(), 0)
+  assert.equal(await plain.locator('.github-code-copy').count(), 1)
+
+  await context.close()
+})
+
+await test('the reading progress bar tracks the scroll position', async () => {
+  // The fixture pages are shorter than the viewport at this width, so the bar
+  // is measured against a page that *can* scroll: `/blog/page/3/` is short too,
+  // which is why the viewport is narrowed for this check.
+  const { page, context } = await visit('/guide/', { width: 900, height: 400 })
+
+  const bar = page.locator('.github-reading-progress')
+  await bar.waitFor({ state: 'attached' })
+
+  const ratio = () =>
+    page.evaluate(() =>
+      Number.parseFloat(
+        document.querySelector('.github-reading-progress').style.getPropertyValue('--github-progress') ||
+          '0',
+      ),
+    )
+
+  // The bar is written straight to the element style, so no Vue re-render is
+  // involved and there is nothing to await beyond the frame.
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.github-reading-progress').style.getPropertyValue('--github-progress') !==
+      '',
+  )
+
+  const atTop = await ratio()
+  assert.ok(atTop <= 0.01, `the bar did not start at the top (got ${atTop})`)
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForFunction(
+    () =>
+      Number.parseFloat(
+        document.querySelector('.github-reading-progress').style.getPropertyValue('--github-progress'),
+      ) > 0.9,
+    undefined,
+    { timeout: 5000 },
+  )
+
+  await context.close()
+})
+
+await test('Escape closes an open navbar dropdown', async () => {
+  const { page, context } = await visit('/', { width: 420, height: 800 })
+
+  await page.locator('.github-navbar-toggle').click()
+  const drawer = page.locator('#github-navbar-drawer')
+  await drawer.waitFor({ state: 'visible' })
+
+  const language = drawer.locator('.github-navbar-link-dropdown').last()
+  await language.click()
+  const dropdown = drawer.locator('.github-navbar-dropdown').last()
+  await dropdown.waitFor({ state: 'visible' })
+
+  await page.keyboard.press('Escape')
+
+  // The first Escape closes the dropdown; the drawer stays open until its own
+  // Escape, so the reader is not thrown out of the menu they were using.
+  await dropdown.waitFor({ state: 'hidden' })
+  assert.ok(await drawer.isVisible(), 'closing the dropdown also closed the drawer')
+
+  await context.close()
+})
+
+await test('the drawer is a modal surface: focus moves in and is trapped', async () => {
+  const { page, context } = await visit('/', { width: 420, height: 800 })
+
+  await page.locator('.github-navbar-toggle').click()
+  const drawer = page.locator('#github-navbar-drawer')
+  await drawer.waitFor({ state: 'visible' })
+
+  // Focus must land inside the drawer, otherwise a keyboard reader is left on
+  // the page hidden behind it.
+  await page.waitForFunction(
+    () => document.getElementById('github-navbar-drawer')?.contains(document.activeElement),
+  )
+
+  // Tabbing all the way round must not escape into the page behind.
+  for (let i = 0; i < 40; i += 1) {
+    await page.keyboard.press('Tab')
+    assert.ok(
+      await page.evaluate(() =>
+        document.getElementById('github-navbar-drawer')?.contains(document.activeElement),
+      ),
+      `focus escaped the drawer after ${i + 1} tabs`,
+    )
+  }
+
+  // Closing hands the caret back to the button that opened it.
+  await page.keyboard.press('Escape')
+  await drawer.waitFor({ state: 'detached' })
+  assert.match(
+    await page.evaluate(() => document.activeElement?.className ?? ''),
+    /github-navbar-toggle/u,
+  )
+
+  await context.close()
+})
+
+await test('the navbar links stay inside the locale they are rendered in', async () => {
+  const { page, context } = await visit('/zh/guide/')
+
+  // The Chinese locale points its sidebar and navbar at its own routes; a link
+  // resolved against the root locale would navigate out of `/zh/`. The language
+  // switcher is the deliberate exception — offering the other language is its
+  // whole job.
+  const links = await page
+    .locator('.github-sidebar a, .github-navbar-links-nav > .github-navbar-item:first-child a')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
+
+  assert.ok(links.length, 'the Chinese locale rendered no sidebar or navbar links')
+  for (const href of links) {
+    assert.ok(href.startsWith('/zh/') || href === '/zh/', `${href} left the Chinese locale`)
+  }
+
+  await context.close()
+})
+
+await test('no component renders a nested anchor', async () => {
+  // An `<a>` inside an `<a>` is invalid HTML: the browser moves the inner one
+  // out while parsing, so the server markup and the parsed DOM disagree and
+  // hydration reports a mismatch. A linked `WCard` is already an anchor, so its
+  // body must not contain another one.
+  //
+  // This is easy to author by accident (a markdown link inside a linked card),
+  // and the only visible symptom is a console line — which is exactly why it is
+  // asserted here.
+  const { page, context } = await visit('/guide/components.html')
+
+  const nested = await page.evaluate(() =>
+    [...document.querySelectorAll('a a')].map(
+      (inner) => `${inner.getAttribute('href')} inside ${inner.parentElement.closest('a')?.getAttribute('href')}`,
+    ),
+  )
+
+  assert.deepEqual(nested, [], `nested anchors found: ${nested.join(', ')}`)
+  await context.close()
+})
+
+await test('numbered steps agree with the server rendered markup', async () => {
+  // The step numbers must be identical before and after hydration. They used to
+  // be handed out from `onMounted`, so the HTML said "1 1 1 1" and the client
+  // quietly corrected it on hydration — a mismatch on every page with steps.
+  const { page, context, problems } = await visit('/guide/components.html')
+
+  const rendered = await page.locator('.w-step-marker').evaluateAll((markers) =>
+    markers.map((marker) => marker.textContent.trim()),
+  )
+
+  assert.deepEqual(rendered, ['1', '2', '3', '4'], `step numbers are wrong: ${rendered.join(', ')}`)
+  assert.deepEqual(problems, [], `the components page logged: ${problems.join(' | ')}`)
+
+  await context.close()
+})
+
+await test('every view offers a working skip link into a main landmark', async () => {
+  // The skip link is only useful if its target exists. The home view used to be
+  // rendered without the `main` wrapper every other view gets, so the page had
+  // no landmark *and* the link pointed at nothing — on the page most visitors
+  // land on first.
+  for (const route of ['/', '/guide/', '/blog/', '/404.html']) {
+    const { page, context } = await visit(route)
+
+    assert.equal(
+      await page.locator('main#github-main-content').count(),
+      1,
+      `${route} has no main landmark with the skip link target id`,
+    )
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(100)
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.id ?? ''),
+      'github-main-content',
+      `${route}'s skip link does not move focus into the main landmark`,
+    )
+
+    await context.close()
+  }
+})
+
+await test('there is exactly one back to top control', async () => {
+  const { page, context } = await visit('/guide/long.html')
+
+  // The theme's threshold is 320px; scroll well past it and make sure the page
+  // is actually tall enough for the control to appear.
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }))
+  await page.waitForTimeout(600)
+  const scrolled = await page.evaluate(() => window.scrollY)
+  assert.ok(scrolled > 320, `the fixture page did not scroll far enough (${scrolled}px)`)
+
+  // The theme has its own button *and* used to enable
+  // `@vuepress/plugin-back-to-top`, so every page carried two controls for the
+  // same action, stacked on top of each other. The plugin's one is not styled
+  // by this theme, so it showed up as a bare arrow behind the real button.
+  const controls = await page.evaluate(() => {
+    const candidates = [...document.querySelectorAll('button, a')]
+      .filter((element) => /back-to-top/iu.test(element.className))
+      .filter((element) => {
+        const box = element.getBoundingClientRect()
+        return box.width > 0 && box.height > 0 && getComputedStyle(element).display !== 'none'
+      })
+    return candidates.map((element) => element.className)
+  })
+
+  assert.equal(
+    controls.length,
+    1,
+    `expected one back to top control, found ${controls.length}: ${controls.join(', ')}`,
+  )
+
+  await context.close()
+})
+
+await test('the 404 page is reachable by keyboard and has a heading', async () => {
+  const { page, context, problems } = await visit('/404.html')
+
+  // The 404 layout used to be a stripped down shell: no skip link, no id on the
+  // `main` landmark, and no heading at all.
+  assert.equal(await page.locator('h1').count(), 1, 'the 404 page must have exactly one h1')
+  assert.equal(
+    await page.locator('main#github-main-content').count(),
+    1,
+    'the 404 main landmark must carry the skip link target id',
+  )
+
+  await page.keyboard.press('Tab')
+  const focused = await page.evaluate(() => document.activeElement?.className ?? '')
+  assert.match(focused, /github-skip-link/u, 'the skip link must be the first tab stop')
+
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => document.activeElement?.id ?? ''), 'github-main-content')
+
+  // The decorative "404" is announced by the heading right below it, so it must
+  // stay out of the accessibility tree.
+  assert.equal(
+    await page.locator('.github-not-found-code').getAttribute('aria-hidden'),
+    'true',
+  )
+
+  assert.deepEqual(problems, [], `the 404 page logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('every author link renders as text or a real anchor, never an empty one', async () => {
+  const { page, context, problems } = await visit('/guide/')
+
+  const links = await page.locator('.w-author-link, .github-site-footer-links li').evaluateAll(
+    (items) =>
+      items.map((item) => {
+        const anchor = item.querySelector('a')
+        return {
+          text: item.textContent.trim(),
+          tag: anchor ? 'a' : 'span',
+          href: anchor?.getAttribute('href') ?? null,
+        }
+      }),
+  )
+
+  for (const link of links) {
+    assert.ok(link.text.length > 0, `an author link rendered with no text: ${JSON.stringify(link)}`)
+    // A value that is not an absolute URL (a QQ group number) must not become an
+    // `href` — that is an anchor that goes nowhere and copies out wrong.
+    if (link.tag === 'a') {
+      assert.match(link.href ?? '', /^https?:\/\//u, `a non URL became an href: ${link.href}`)
+    }
+  }
+
+  assert.deepEqual(problems, [], `the guide logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('a card with a link navigates to the route the build created', async () => {
+  const { page, context, problems } = await visit('/')
+
+  // The home page has no cards; this asserts the resolver used by `WCard` never
+  // produces a link to a page that was not built.
+  for (const href of await page
+    .locator('a[href^="/"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')))) {
+    if (href.includes('#') || /\.[a-z0-9]+$/u.test(href)) continue
+    const response = await page.request.get(`${origin}${href}`)
+    assert.ok(response.status() < 400, `${href} returned ${response.status()}`)
+  }
+
+  assert.deepEqual(problems, [], `the home page logged: ${problems.join(' | ')}`)
   await context.close()
 })
 

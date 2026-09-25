@@ -75,6 +75,7 @@ define（Node）
 | 状态 | 归属 | 为什么放这 |
 | --- | --- | --- |
 | 配色方案 | `composables/useDarkMode.js` | 只 provide 一次，导航栏读取，持久化到 `localStorage` |
+| 阅读进度 | 元素上的 CSS 变量 | 滚动是高频事件，走响应式会让整条父链重渲染 |
 | 抽屉是否打开 | `composables/useDrawer.js` | 一个模态面只需要一个布尔量；它还负责 Escape 与滚动锁 |
 | 侧边栏分组展开 | `components/GithubSidebarItem.vue` | 放在本地，点击才是即时的 |
 | 「全部折叠」 | `Layout` → `provide` | 这是关闭一个自己持有状态的分组的唯一办法 |
@@ -93,20 +94,51 @@ define（Node）
 - **`inferRoutePath` 是唯一正确的 markdown → 路由转换。** 手写规则会把
   `/guide/README.md` 处理错：它服务于 `/guide/`。
 - **`useHeaders` 读 DOM，所以由它构建的东西只能是客户端的。** 在服务端渲染会吐出一个
-  空 `<nav>`、再由客户端填充 —— hydration 不一致。
+  空 `<nav>`、再由客户端填充 —— hydration 不一致。阅读进度条同理（它读滚动位置）。
+- **locale 前缀要在 `inferRoutePath` **之前**加。** 先算路由再补前缀会把前缀拼进路径
+  中间（`/guide/` 在 `/zh/` 下变成 `/guide/zh/`）。侧边栏配置的 key 匹配是同一个问题的
+  另一面：key 通常不写语言前缀而路由写，所以两种拼法都要比较。
+- **两端共用的规则要把结果放进 payload，而不是各算一遍。** 标签 slug 走
+  `assignTagSlugs`：构建期用它生成目录，客户端从 `__GITHUB_BLOG__` 里查同一张表。
+  两边各跑一次同样的函数看起来更简单，但只要有一侧开始做去重就会分叉。
+- **组件名解析失败是运行时错误。** 文档里让用户直接写进 markdown 的组件必须全局注册，
+  否则构建照样打印 `success`，而页面那块是空的 —— 只有浏览器测试拦得住。
+- **客户端用的选择器要以最弱的渲染器为准。** 代码块的 `div.language-x` 包装是可选
+  （关掉高亮器就没有），`pre > code` 才是稳定锚点。
 - **任何读 `window` 的代码都必须在 `onMounted` 里。** `@vueuse` 会在 setup 期间解析
   `window` 并弄坏 SSR；渲染器会吞掉异常、照样打印 `success`，所以要去看日志，而不是
   退出码。
 - **一个从 `false` 起步、在 `onMounted` 里被纠正的 ref，在它被渲染的那一刻就会造成
   hydration 不一致**（`aria-pressed`、图标、class）。应该从 DOM 初始化 —— 见
   `useDarkMode`。
+- **`overflow: hidden` 会静默废掉 `position: sticky`。** 任何 `overflow` 不是
+  `visible` 的元素都会成为其后代的滚动容器，里面的 sticky 元素改为相对它吸附，表现是
+  「跟着内容一起滚走」。要裁横向溢出请用 `overflow-x: clip`。
+- **`scroll-padding-top` 和 `scroll-margin-top` 会相加。** 锚点偏移只写一处（本主题
+  写在标题的 `scroll-margin-top` 上）。写两处不会报错，只是每个锚点多偏一个导航栏的高度。
+- **同一个数值要用同一个来源，不要抄算式。** 页内目录的高亮阈值必须读标题自己的
+  `scroll-margin-top`，而不是把 `--github-navbar-height + n` 再算一遍 —— 抄一份出来，
+  某次改样式时就会漂移，而症状（高亮差一格）离病因很远。
+- **独立布局要遵守同一份外壳契约。** 404 与首页都因为「单独渲染」而漏掉过
+  `<main id="github-main-content">` 和 skip link。新增布局时先对着 `Layout.vue` 核对
+  地标、skip link 与 `tabindex`。
+- **别用 `scrollWidth` 判断横向溢出。** `overflow-x: hidden` 会把它一起截断，于是被挤出
+  视口的控件不会让断言失败。要遍历渲染盒，并跳过自带滚动条的容器（代码块、宽表格）。
+- **外部数据的字段名要核实。** git 插件给的是 `{ name, username, email, commits }`；
+  有些托管平台不提供 `username`，也没有 `avatar`。按猜的字段名读会渲染出空元素。
+- **同一个功能别既用插件又自己实现。** 主题曾同时启用 `@vuepress/plugin-back-to-top`
+  并自己渲染按钮，于是每页两个返回顶部控件叠在一起。
 
 ## 新增一个选项
 
 1. 在 `src/node/utils/resolveLocaleOptions.js` 里给它一个默认值。
 2. 在 `types.js` 与 [`configuration.md`](/guide/configuration.md) 里写文档。
 3. 在客户端通过 `useThemeLocaleData()` 读取它。
-4. 加测试：纯规则写进 `scripts/test.mjs`，会改变生成产物的写进 `scripts/test-build.mjs`。
+4. 加测试：纯规则写进 `scripts/test.mjs`，会改变生成产物的写进
+   `scripts/test-build.mjs`，只在浏览器里可见的（焦点、剪贴板、console）写进
+   `scripts/test-browser.mjs`。
+5. 如果是「文档里让用户直接用」的组件，记得在 `src/client/components/index.js` 里导出 ——
+   那里导出什么，`client/config.js` 就注册什么。
 
 ## 新增一个组件
 
@@ -130,6 +162,24 @@ define（Node）
 2. 纯逻辑抽到 `utils/`，在 `scripts/test.mjs` 里加用例。组件里的模板错误靠 lint 拦。
 3. 若组件会出现在生成页面上（博客视图、首页块），在 `scripts/test-build.mjs` 里断言
    它渲染出了预期的标记。
+
+## 排查「构建成功但页面不对」
+
+先在浏览器里量位置，而不是盯着构建日志 —— 下面这一类问题日志里一个字都不会有。
+
+| 症状 | 先看哪里 |
+| --- | --- |
+| 滚动时导航栏跟着走 | 祖先元素有没有 `overflow` 不是 `visible`/`clip`（`html`、`body` 最常见） |
+| 锚点落点偏下、被导航栏挡住 | `scroll-padding-top` 和 `scroll-margin-top` 是不是都设了（它们会相加） |
+| 页内目录高亮差一格 | 高亮阈值的来源是否和锚点的 `scroll-margin-top` 一致 |
+| 某个控件点不到 / 看不见 | 它是不是被挤出了视口，而 `overflow-x` 又把滚动条藏了 |
+| 同一功能出现两个控件 | 插件与主题自带组件是不是都启用了 |
+| 只在某个页面出问题 | 那个页面是不是走了一条独立的渲染分支（首页、404） |
+
+```bash
+# 量位置最快的方式：起一个静态服务器，在真实浏览器里读几何信息
+npx http-server docs/.vuepress/dist -p 8080
+```
 
 ## 排查构建问题
 

@@ -1,4 +1,4 @@
-import { useRoute, useSiteData } from 'vuepress/client'
+import { useRoute, useRouteLocale, useSiteData } from 'vuepress/client'
 import { computed } from 'vue'
 import { resolveHref } from '../utils/resolveHref.js'
 
@@ -14,10 +14,13 @@ const normalize = (path) => {
  * Whether the current route matches a link, taking nested routes into account
  * (`/guide/` stays active for `/guide/setup.html`).
  */
-export const isActiveNavLink = (routePath, link) => {
+export const isActiveNavLink = (routePath, link, routeLocale) => {
   if (!link) return false
 
-  const target = resolveHref(link)
+  // Active matching has to resolve the link exactly the way the component
+  // renders it, or a link inside `/zh/` highlights the English section instead
+  // of itself.
+  const target = resolveHref(link, routeLocale)
   if (!target || /^[a-z][a-z0-9+.-]*:/iu.test(target)) return false
 
   const [targetPath] = target.split(/[#?]/u)
@@ -35,13 +38,16 @@ export const isActiveNavLink = (routePath, link) => {
  */
 export const useNavLink = (item) => {
   const route = useRoute()
+  const routeLocale = useRouteLocale()
 
   const isActive = computed(() => {
     if (item.activeMatch) return new RegExp(item.activeMatch, 'u').test(route.path)
-    return isActiveNavLink(route.path, item.link)
+    return isActiveNavLink(route.path, item.link, routeLocale.value)
   })
 
-  const href = computed(() => resolveHref(item.link))
+  // Resolved against the locale the link is rendered in, so a navbar written as
+  // `/guide/` inside `/zh/` lands on `/zh/guide/` instead of leaving the locale.
+  const href = computed(() => resolveHref(item.link, routeLocale.value))
 
   return { isActive, href }
 }

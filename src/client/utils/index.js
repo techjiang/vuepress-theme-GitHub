@@ -1,3 +1,4 @@
+export * from './resolveAuthorLinks.js'
 export * from './resolveHref.js'
 export * from './resolvePageNav.js'
 export * from './resolveRepoType.js'

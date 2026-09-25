@@ -1,5 +1,5 @@
 <script setup>
-import { computed, getCurrentInstance, inject, onMounted, ref } from 'vue'
+import { inject } from 'vue'
 
 defineProps({
   title: {
@@ -12,22 +12,22 @@ defineProps({
   },
 })
 
-const index = ref(null)
-const register = inject('wStepsRegister', null)
-
-onMounted(() => {
-  if (register) index.value = register()
-})
-
-const instance = getCurrentInstance()
-const fallbackIndex = computed(() => (instance?.vnode?.key ?? 0) + 1)
+/**
+ * The step's number, taken from the container while rendering.
+ *
+ * Resolved during `setup` rather than in `onMounted`: the number has to be in
+ * the server rendered markup, or the client's first paint disagrees with the
+ * HTML it was hydrated from. See `WSteps` for the bug this fixes.
+ */
+const next = inject('wStepsNext', null)
+const index = next ? next() : null
 </script>
 
 <template>
   <div class="w-step">
     <div class="w-step-marker">
       <span v-if="icon" v-html="icon" />
-      <template v-else>{{ index ?? fallbackIndex }}</template>
+      <template v-else>{{ index ?? 1 }}</template>
     </div>
     <div class="w-step-body">
       <p

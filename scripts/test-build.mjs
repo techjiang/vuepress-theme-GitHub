@@ -52,6 +52,10 @@ const pageExists = (route) =>
 const postTitles = (html) =>
   [...html.matchAll(/class="github-post-title"[^>]*>\s*([^<]*?)\s*</gu)].map((m) => m[1])
 
+/** Was a page generated for a tag slug in a locale? */
+const tagPage = (locale, slug) =>
+  pageExists(`${locale}blog/tags/${slug}/`)
+
 const links = (html) =>
   [...new Set([...html.matchAll(/href="(\/[^"]*)"/gu)].map((m) => m[1]))].filter(
     (href) => !href.startsWith('/assets/'),
@@ -88,12 +92,26 @@ test('the build renders every expected route', () => {
   }
 })
 
-test('the root listing shows only the root posts', () => {
+test('the root listing shows only the root posts, newest first', () => {
   // `/zh/posts/one.html` also starts with `/`, so locale filtering is what keeps
-  // it out of the English listing.
+  // it out of the English listing. The fixture has four English posts and a page
+  // size of two, so page 1 holds the two newest.
   const titles = postTitles(page('/blog/'))
-  assert.deepEqual(titles, ['English gamma', 'English beta'])
+  assert.deepEqual(titles, ['English math', 'English two tags'])
   assert.ok(!titles.some((title) => title.includes('中文')), `leaked a Chinese post: ${titles}`)
+})
+
+test('the blog index is paginated and every page is reachable', () => {
+  // Five posts, two per page: three pages exist, the first links to the second,
+  // and the last one is reachable — a pager that lists a route nobody created is
+  // a 404, and a page nobody links is dead weight.
+  const first = page('/blog/')
+  assert.ok(pageExists('/blog/page/2/'), 'the second index page was not generated')
+  assert.ok(links(first).includes('/blog/page/2/'), 'the index does not link to page 2')
+
+  assert.deepEqual(postTitles(page('/blog/page/2/')), ['English gamma', 'English beta'])
+  assert.deepEqual(postTitles(page('/blog/page/3/')), ['English alpha'])
+  assert.ok(!links(page('/blog/page/3/')).includes('/blog/page/4/'), 'a fourth page was linked')
 })
 
 test('the nested locale keeps its own posts and its own blog routes', () => {
@@ -106,7 +124,7 @@ test('each locale gets its own tag archives', () => {
   // `shared` exists in both locales, `english`/`C++`/`中文标签` in one each.
   assert.ok(pageExists('/blog/tags/english/'))
   assert.ok(pageExists('/blog/tags/shared/'))
-  assert.ok(!pageExists('/blog/tags/c-2ead0510/'), 'the root locale generated a C++ archive')
+  assert.ok(pageExists('/blog/tags/math/'), 'the root locale lost its math archive')
 
   assert.ok(pageExists('/zh/blog/tags/shared/'))
   assert.ok(pageExists('/zh/blog/tags/c-2ead0510/'), 'the C++ tag lost its archive')
@@ -114,10 +132,47 @@ test('each locale gets its own tag archives', () => {
   assert.ok(!pageExists('/zh/blog/tags/english/'), 'the Chinese locale generated an English archive')
 })
 
+test('a tag type with no ASCII form still gets an archive', () => {
+  // `C++` has no characters the URL rule keeps, so it falls back to a hash of
+  // the name. Both locales carry such a tag, and each locale's archive lists
+  // only its own posts — verified by the per-archive assertions below.
+  assert.ok(tagPage('/', 'c-2ead0510'), 'the English C++ archive was not generated')
+  assert.ok(tagPage('/zh/', 'c-2ead0510'), 'the Chinese C++ archive was not generated')
+  assert.ok(tagPage('/zh/', 'tag-c42f0ba0'), 'the non-ASCII tag archive was not generated')
+})
+
+test('the tag slug map in the payload matches the generated folders', () => {
+  // Every English post links its own tags, so a slug the client computes must be
+  // a folder the build created. This is what the `tagSlugs` map exists for.
+  const html = allHtml()
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n')
+
+  for (const slug of ['c-2ead0510', 'tag-c42f0ba0', 'shared', 'math']) {
+    assert.ok(
+      html.includes(`/tags/${slug}/`) || html.includes(`/zh/blog/tags/${slug}/`),
+      `no page links the tag archive ${slug}`,
+    )
+  }
+})
+
 test('every tag archive lists exactly the posts that carry the tag', () => {
-  assert.deepEqual(postTitles(page('/blog/tags/shared/')), ['English gamma', 'English alpha'])
+  // The archive is paginated the same way the index is, so `shared` (three
+  // posts, page size two) shows its newest two here and the rest on page 2.
+  // `shared` is on three English posts and the page size is two, newest first.
+  assert.deepEqual(postTitles(page('/blog/tags/shared/')), ['English two tags', 'English gamma'])
+  assert.deepEqual(postTitles(page('/blog/tags/shared/page/2/')), ['English alpha'])
   assert.deepEqual(postTitles(page('/zh/blog/tags/shared/')), ['中文文章一'])
   assert.deepEqual(postTitles(page('/zh/blog/tags/c-2ead0510/')), ['中文文章二'])
+})
+
+test('a tag archive is paginated and links to the rest of its own pages', () => {
+  const first = page('/blog/tags/shared/')
+  assert.ok(links(first).includes('/blog/tags/shared/page/2/'), 'the tag pager is missing page 2')
+  assert.ok(!links(first).some((href) => /^\/blog\/page\//u.test(href)), 'the tag pager left the tag')
+
+  // Page 2 must not be read as a tag literally named `2`.
+  assert.match(page('/blog/tags/shared/page/2/'), /shared/u)
 })
 
 test('tag archive links resolve to pages the build actually created', () => {
@@ -208,6 +263,34 @@ test('a post shows its reading time next to the date', () => {
   assert.match(html, /<time[^>]+datetime="/u)
 })
 
+test('client only widgets stay out of the server rendered markup', () => {
+  // The table of contents and the reading progress bar both read something the
+  // server cannot know (the DOM, the scroll position). `ClientOnly` leaves a
+  // comment placeholder, so neither may appear in the HTML — and the inline
+  // style the scroll handler writes must not either.
+  const html = page('/guide/')
+  assert.ok(!html.includes('github-reading-progress'), 'the progress bar was server rendered')
+  assert.ok(!html.includes('github-toc'), 'the table of contents was server rendered')
+  assert.ok(!/style="--github-progress/u.test(html), 'a scroll position reached the server HTML')
+})
+
+test('the navbar toggle announces the drawer it controls', () => {
+  // The drawer is closed on the server, so only the contract is in the HTML: the
+  // button names the id it opens, and `aria-expanded` starts false. The browser
+  // tests cover what happens once it is open.
+  const html = page('/guide/')
+  assert.match(html, /aria-controls="github-navbar-drawer"/u)
+  assert.match(html, /class="github-navbar-toggle"[^>]*aria-expanded="false"/u)
+})
+
+test('a code block keeps its content addressable for the copy button', () => {
+  // The client adds the language badge and the copy button to this markup, so
+  // the wrapper class the renderer emits is the contract it relies on.
+  const html = page('/guide/')
+  assert.match(html, /class="language-js"/u, 'the code fence lost its language class')
+  assert.match(html, /<pre><code/u, 'the code block shell changed shape')
+})
+
 test('a locale that moves its blog still generates a reachable tag index', () => {
   for (const route of ['/zh/blog/tags/', '/zh/blog/archives/']) {
     for (const href of links(page('/zh/blog/'))) {
@@ -222,6 +305,70 @@ test('the build log is free of SSR errors', () => {
   for (const pattern of [/is not defined/u, /ReferenceError/u, /hydrat/iu, /\[Vue warn\]/u]) {
     assert.ok(!pattern.test(output), `build log matched ${pattern}`)
   }
+})
+
+test('a tag link never points at a tag page that was not generated', () => {
+  // The slug map is built on the Node side and read by the client, so a mismatch
+  // would be a link to a missing route rather than a build error.
+  for (const file of allHtml()) {
+    const html = readFileSync(file, 'utf8')
+    for (const href of links(html)) {
+      if (!href.includes('/tags/') || href.endsWith('/tags/')) continue
+      assert.ok(pageExists(href), `${file.replace(dist, '')} links to a missing tag page: ${href}`)
+    }
+  }
+})
+
+
+test('a container component body is rendered as markdown in the build', () => {
+  // A component in markdown reaches Vue as an opaque block, so its body used to
+  // be printed as the author typed it. This asserts on the real build output,
+  // because the rule runs at build time and a unit test alone cannot prove it
+  // was wired into the theme.
+  const html = readFileSync(resolve(dist, 'guide/components.html'), 'utf8')
+
+  const noteBody = html.slice(html.indexOf('Note with markdown'))
+  assert.ok(
+    !/`inline code`/u.test(noteBody),
+    'the source of an inline code span leaked into the rendered note',
+  )
+  assert.ok(
+    /<code[^>]*>inline code<\/code>/u.test(noteBody),
+    'inline code inside a component body was not rendered',
+  )
+  assert.ok(
+    /<strong>bold text<\/strong>/u.test(noteBody),
+    'bold text inside a component body was not rendered',
+  )
+  assert.ok(
+    /<li>first item<\/li>/u.test(noteBody),
+    'a list inside a component body was not rendered',
+  )
+
+  // A card body keeps its markup. The unlinked card is the one that may hold a
+  // link: a linked card is already an `<a>`, and a nested anchor is invalid
+  // HTML — the browser reparents it, which is a hydration mismatch.
+  const plainCard = html.slice(html.indexOf('An unlinked card body'))
+  assert.ok(/href="\/guide\/"/u.test(plainCard), 'a link in a card body was lost')
+
+  const linkedCard = html.slice(html.indexOf('A linked card body'))
+  assert.ok(/<code[^>]*>inline code<\/code>/u.test(linkedCard), 'inline code in a card was not rendered')
+  assert.ok(/<strong>emphasis<\/strong>/u.test(linkedCard), 'emphasis in a card was not rendered')
+})
+
+test('numbered steps count up in the server rendered markup', () => {
+  // The numbers used to be handed out from `onMounted`, which does not run while
+  // rendering to a string: every step came out as "1" in the HTML, and only the
+  // hydration pass corrected them. That is a mismatch on every page with steps.
+  const html = readFileSync(resolve(dist, 'guide/components.html'), 'utf8')
+  const markers = [...html.matchAll(/w-step-marker"><!--\[-->(\d+)<!--\]-->/gu)].map((m) => m[1])
+
+  assert.ok(markers.length >= 3, `expected steps on the components page, found ${markers.length}`)
+  assert.deepEqual(
+    markers,
+    ['1', '2', '3', '4'],
+    `the rendered step numbers are wrong: ${markers.join(', ')}`,
+  )
 })
 
 console.log(`\n${passed}/${passed + failures.length} integration tests passed`)

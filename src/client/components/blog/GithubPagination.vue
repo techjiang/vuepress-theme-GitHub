@@ -19,15 +19,25 @@ const props = defineProps({
 
 const themeLocale = useThemeLocaleData()
 
+/**
+ * Page numbers to render, with an ellipsis for the gaps.
+ *
+ * Clamped on the way in: a hand written `page:` in the frontmatter can be out of
+ * range, and a `v-for` over `[1..-3]` renders nothing at all — a silently empty
+ * pager is worse than a clamped one.
+ */
 const pages = computed(() => {
+  const current = Math.min(Math.max(props.current, 1), Math.max(props.total, 1))
   const range = []
+
   for (let page = 1; page <= props.total; page += 1) {
-    if (page === 1 || page === props.total || Math.abs(page - props.current) <= 1) {
+    if (page === 1 || page === props.total || Math.abs(page - current) <= 1) {
       range.push(page)
     } else if (range[range.length - 1] !== '…') {
       range.push('…')
     }
   }
+
   return range
 })
 </script>
@@ -35,7 +45,7 @@ const pages = computed(() => {
 <template>
   <nav
     class="github-pagination"
-    aria-label="Pagination"
+    :aria-label="themeLocale.paginationLabel ?? 'Pagination'"
   >
     <RouterLink
       v-if="current > 1"
@@ -51,11 +61,16 @@ const pages = computed(() => {
         v-for="(page, index) in pages"
         :key="`${page}-${index}`"
       >
-        <span v-if="page === '…'">{{ page }}</span>
+        <span
+          v-if="page === '…'"
+          class="github-pagination-gap"
+          aria-hidden="true"
+        >{{ page }}</span>
         <RouterLink
           v-else
           class="github-pagination-page"
           :class="{ active: page === current }"
+          :aria-current="page === current ? 'page' : undefined"
           :to="link(page)"
         >
           {{ page }}

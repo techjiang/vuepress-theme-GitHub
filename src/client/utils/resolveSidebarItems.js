@@ -9,14 +9,20 @@ const isArray = Array.isArray
  * Follows the VuePress rule: the longest matching key wins, with `'/'` as the
  * fallback; an array config applies everywhere.
  */
-const resolveConfigItems = (sidebarConfig, routePath) => {
+const resolveConfigItems = (sidebarConfig, routePath, routeLocale) => {
   if (!sidebarConfig) return []
   if (isArray(sidebarConfig)) return sidebarConfig
 
   if (isPlainObject(sidebarConfig)) {
-    const matched = Object.keys(sidebarConfig)
-      .filter((key) => routePath.startsWith(key))
-      .sort((a, b) => b.length - a.length)[0]
+    // On a nested locale the *keys* are unprefixed while the routes are not
+    // (`/guide/` the key, `/zh/guide/` the route), so both spellings have to be
+    // compared before the longest match is picked. Without the locale-stripped
+    // form, `/zh/guide/` only ever matched the `'/'` fallback and the whole
+    // sidebar came from the wrong branch.
+    const candidates = Object.keys(sidebarConfig).filter(
+      (key) => routePath.startsWith(key) || routePath.startsWith(`${routeLocale ?? ''}${key}`),
+    )
+    const matched = candidates.sort((a, b) => b.length - a.length)[0]
 
     return matched ? sidebarConfig[matched] : []
   }
@@ -48,14 +54,16 @@ const humanizeLink = (link) => {
   return titleize(last)
 }
 
-const normalizeItem = (item) => {
-  if (typeof item === 'string') return { text: humanizeLink(item), link: resolveHref(item) }
+const normalizeItem = (item, routeLocale) => {
+  if (typeof item === 'string') {
+    return { text: humanizeLink(item), link: resolveHref(item, routeLocale) }
+  }
   if (!item || typeof item !== 'object') return null
 
   // `link` is resolved to the route the router will actually land on, so active
   // matching works whether the config says `/guide/README.md` or `/guide/`.
   return item.link
-    ? { ...item, text: item.text ?? humanizeLink(item.link), link: resolveHref(item.link) }
+    ? { ...item, text: item.text ?? humanizeLink(item.link), link: resolveHref(item.link, routeLocale) }
     : { ...item }
 }
 
@@ -66,17 +74,17 @@ const normalizeItem = (item) => {
  * @param {Record<string, any>} themeLocaleData theme options of the locale
  * @param {string} routePath
  */
-export const resolveSidebarItems = (frontmatter, themeLocaleData, routePath) => {
+export const resolveSidebarItems = (frontmatter, themeLocaleData, routePath, routeLocale) => {
   const sidebar = frontmatter.sidebar ?? themeLocaleData.sidebar ?? false
 
   if (sidebar === false || sidebar === undefined) return []
 
-  const items = sidebar === 'heading' ? [] : resolveConfigItems(sidebar, routePath)
+  const items = sidebar === 'heading' ? [] : resolveConfigItems(sidebar, routePath, routeLocale)
   const extra = frontmatter.sidebarExtra ?? themeLocaleData.sidebarExtra ?? []
 
   const normalize = (list, depth = 0) =>
     list
-      .map(normalizeItem)
+      .map((item) => normalizeItem(item, routeLocale))
       .filter(Boolean)
       .map((item) => ({
         ...item,

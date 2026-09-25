@@ -17,10 +17,13 @@ export const useSidebarItems = () => {
   const routePath = useRoutePath()
 
   const source = computed(() =>
-    resolveSidebarItems(frontmatter.value, themeLocaleData.value, routePath.value),
+    resolveSidebarItems(
+      frontmatter.value,
+      themeLocaleData.value,
+      routePath.value,
+      routeLocale.value,
+    ),
   )
-
-  void routeLocale
 
   return source
 }

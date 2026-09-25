@@ -45,27 +45,37 @@ export const collectPosts = (app, blog) => {
 
   return app.pages
     .filter((page) => isPostPage(page, postsDir))
-    .map((page) => ({
-      path: page.path,
-      title: page.title ?? page.frontmatter?.title ?? page.path,
-      date: toTimestamp(page.frontmatter?.date),
-      tags: normalizeList(page.frontmatter?.tags),
-      excerpt: toPlainText(page.frontmatter?.excerpt),
-      sticky: normalizeSticky(page.frontmatter?.sticky),
-      readingTime: estimateReadingTime(page),
-      lang: page.lang,
-    }))
+    .map((page) => {
+      const { minutes, words } = estimateReadingTime(page)
+
+      return {
+        path: page.path,
+        title: page.title ?? page.frontmatter?.title ?? page.path,
+        date: toTimestamp(page.frontmatter?.date),
+        tags: normalizeList(page.frontmatter?.tags),
+        excerpt: toPlainText(page.frontmatter?.excerpt),
+        sticky: normalizeSticky(page.frontmatter?.sticky),
+        readingTime: minutes,
+        words,
+        lang: page.lang,
+      }
+    })
 }
 
 /**
- * Rough reading time, in whole minutes.
+ * Rough reading time, in whole minutes, plus the word count it was derived from.
  *
  * Computed on the Node side because the client only receives the aggregated
  * payload, and the markdown body is not part of it. The counts are the usual
  * rough figures: 200 words per minute, CJK counted per character.
  *
+ * The word count is returned alongside the minutes because a post card wants to
+ * show it, and recomputing it on the client is impossible — the body is not in
+ * the payload. Both numbers therefore come from the same pass, so a card can
+ * never disagree with the reading time next to it.
+ *
  * @param {import('vuepress').Page} page
- * @returns {number} minutes, at least 1 for a page with any text
+ * @returns {{ minutes: number, words: number }} minutes is `0` for an empty page
  */
 /** Strips a leading/trailing slash so two folder spellings compare equal. */
 const trimSlashes = (value) => String(value ?? '').replace(/^\/+|\/+$/gu, '')
@@ -92,15 +102,44 @@ export const estimateReadingTime = (page) => {
     // Fenced code is not prose, but a page that is mostly code still takes time
     // to read; it is counted as words rather than skipped.
     .replace(/<pre[\s\S]*?<\/pre>/gu, (block) => block.replace(/<[^>]*>/gu, ' '))
+    // Text nodes only: a tag can *contain* an entity (`href="?a=1&amp;b=2"`), and
+    // decoding the markup before stripping it would count the attribute value as
+    // prose. Comments and `script`/`style` bodies are dropped with it.
+    .replace(/<script[\s\S]*?<\/script>/giu, ' ')
+    .replace(/<style[\s\S]*?<\/style>/giu, ' ')
+    // Entities inside the remaining text: `&#8203;` is a zero width space and
+    // must not be counted at all, and `&amp;` is one character rather than five
+    // letters of "amp". An unrecognised entity becomes a space, which keeps a
+    // decorative `&nbsp;` out of the count instead of counting its name.
+    .replace(/(^|>)([^<]*)(?=<|$)/gu, (_match, lead, inner) => `${lead}${decodeEntities(inner)}`)
     .replace(/<[^>]*>/gu, ' ')
+    // A decoded `&` between two letters is punctuation, so it separates words
+    // rather than joining them (`a & b` is two words, not one `a&b`).
+    .replace(/&/gu, ' ')
 
-  const cjk = (text.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu) ?? []).length
-  const words = (text.replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu, ' ')
-    .match(/[A-Za-z0-9][A-Za-z0-9'’-]*/gu) ?? []).length
+  const cjk = (text.match(CJK) ?? []).length
+  const words = (
+    text.replace(CJK, ' ').match(/[A-Za-z0-9][A-Za-z0-9'’-]*/gu) ?? []
+  ).length
 
   const minutes = Math.ceil(words / 200 + cjk / 400)
 
-  return minutes > 0 ? minutes : 0
+  return { minutes: minutes > 0 ? minutes : 0, words: words + cjk }
+}
+
+/** CJK ranges, counted per character rather than per whitespace separated word. */
+const CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu
+
+/** Decode a numeric HTML entity, keeping zero width joiners out of the count. */
+const decodeEntity = (value) => {
+  if (!Number.isFinite(value) || value <= 0) return ' '
+  try {
+    const character = String.fromCodePoint(value)
+    // Zero width space, ZWJ, BOM: invisible, so they are not a "word".
+    return /[\u200b-\u200f\ufeff]/u.test(character) ? ' ' : character
+  } catch {
+    return ' '
+  }
 }
 
 /** Timestamps stay numeric so sorting is identical on the server and client. */
@@ -134,8 +173,34 @@ const normalizeList = (value) => {
  */
 const toPlainText = (value) => {
   if (value === undefined || value === null) return ''
-  return String(value)
+  return decodeEntities(String(value))
     .replace(/<[^>]*>/gu, '')
     .replace(/\s+/gu, ' ')
     .trim()
 }
+
+/**
+ * The handful of entities an author is likely to type by hand.
+ *
+ * A frontmatter excerpt is written by hand, so `&amp;` there is literal text
+ * rather than markup, and a rendered card would otherwise show the source of the
+ * entity to the reader. The same table is used by the word counter, where every
+ * name in it counts as exactly one character and anything unknown as a space.
+ */
+const NAMED_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+}
+
+const decodeEntities = (value) =>
+  value
+    .replace(/&#x([0-9a-f]+);/giu, (_match, hex) => decodeEntity(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/gu, (_match, dec) => decodeEntity(Number.parseInt(dec, 10)))
+    .replace(/&([a-z][a-z0-9]*);/giu, (match, name) => NAMED_ENTITIES[name.toLowerCase()] ?? match)

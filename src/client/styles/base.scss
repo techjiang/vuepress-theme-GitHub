@@ -7,16 +7,26 @@
 }
 
 html {
-  overflow-x: hidden;
+  // `clip`, never `hidden`: an ancestor with any other `overflow` value becomes
+  // the scroll container for its descendants, and a `position: sticky` navbar
+  // inside it then sticks to *that* box instead of the viewport — it silently
+  // scrolls away with the content. `overflow-x: clip` still contains a stray
+  // wide child, without creating a scroll container.
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--github-navbar-height) + 16px);
+  // No `scroll-padding-top` here. The headings themselves carry
+  // `scroll-margin-top` (see markdown.scss), and the two *add up*: setting both
+  // to the navbar height made every anchor land 76px below the navbar, so a
+  // section clicked in the table of contents opened with the previous section
+  // filling the screen.
   font-size: 16px;
 }
 
 body {
   margin: 0;
-  overflow-x: hidden;
+  // Same reason as `html` above: `hidden` here breaks the sticky navbar.
+  overflow-x: clip;
   font-family: var(--github-font-sans);
   font-size: 16px;
   line-height: 1.5;
@@ -73,6 +83,11 @@ button {
 }
 
 // While the mobile drawer is open the page behind it must not scroll.
+//
+// `overflow: hidden` is the right tool *here*: the drawer is a modal, so the
+// page behind it is deliberately not scrollable and nothing inside it needs to
+// stick. It is also reverted on close, so the navbar's sticky behaviour is not
+// affected for the rest of the session.
 html.github-drawer-open,
 html.github-drawer-open body {
   overflow: hidden;

@@ -16,6 +16,14 @@ main:
           script: npm run build
         - name: integration tests
           script: node scripts/test-build.mjs
+        - name: install browser
+          script: npx playwright install --with-deps chromium
+        # The browser layer is the only one that can see a rendering bug: a
+        # navbar that scrolled away, an anchor landing in the wrong place, a
+        # control that walked off the edge of the screen. The static layers all
+        # pass with those broken, so this runs here rather than only locally.
+        - name: browser tests
+          script: npm run test:browser
         - name: build docs
           script: npm run docs:build
 
@@ -94,5 +102,13 @@ main:
           script: npm run build
         - name: integration tests
           script: node scripts/test-build.mjs
+        - name: install browser
+          script: npx playwright install --with-deps chromium
+        # The browser layer is the only one that can see a rendering bug: a
+        # navbar that scrolled away, an anchor landing in the wrong place, a
+        # control that walked off the edge of the screen. The static layers all
+        # pass with those broken, so this runs here rather than only locally.
+        - name: browser tests
+          script: npm run test:browser
         - name: build docs
           script: npm run docs:build

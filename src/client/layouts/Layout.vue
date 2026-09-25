@@ -2,10 +2,12 @@
 import { usePageFrontmatter, usePageLang, useRoutePath } from 'vuepress/client'
 import { computed, provide, ref, watch } from 'vue'
 import GithubBackToTop from '../components/GithubBackToTop.vue'
+import GithubCodeBlocks from '../components/GithubCodeBlocks.vue'
 import GithubFooter from '../components/GithubFooter.vue'
 import GithubNavbar from '../components/GithubNavbar.vue'
 import GithubPage from '../components/GithubPage.vue'
 import GithubPageHeader from '../components/GithubPageHeader.vue'
+import GithubReadingProgress from '../components/GithubReadingProgress.vue'
 import GithubSidebar from '../components/GithubSidebar.vue'
 import GithubToc from '../components/GithubToc.vue'
 import GithubArchivesLayout from '../components/blog/GithubArchivesLayout.vue'
@@ -87,6 +89,12 @@ const skipToContent = computed(() => themeLocale.value.skipToContent ?? 'Skip to
       href="#github-main-content"
     >{{ skipToContent }}</a>
 
+    <!-- Purely decorative, and driven by a CSS variable the scroll handler
+         writes, so it never re-renders the shell. -->
+    <ClientOnly>
+      <GithubReadingProgress />
+    </ClientOnly>
+
     <GithubNavbar>
       <template #drawer>
         <GithubSidebar
@@ -97,7 +105,20 @@ const skipToContent = computed(() => themeLocale.value.skipToContent ?? 'Skip to
       </template>
     </GithubNavbar>
 
-    <GithubHome v-if="isHome" />
+    <!--
+      The home view is wrapped in the same `main` landmark as every other view.
+      It used to be rendered on its own, which left the page with no `main` at
+      all *and* a skip link pointing at an id that did not exist — so the first
+      Tab did nothing on the page most visitors land on.
+    -->
+    <main
+      v-if="isHome"
+      id="github-main-content"
+      class="github-theme-main github-theme-main-home"
+      tabindex="-1"
+    >
+      <GithubHome />
+    </main>
 
     <div
       v-else
@@ -142,5 +163,9 @@ const skipToContent = computed(() => themeLocale.value.skipToContent ?? 'Skip to
 
     <GithubFooter v-if="!isNotFound" />
     <GithubBackToTop v-if="themeLocale.backToTop !== false" />
+
+    <!-- Annotates the rendered code blocks (language badge, copy button). It
+         renders nothing itself, so it can sit next to the content. -->
+    <GithubCodeBlocks v-if="!isHome" />
   </div>
 </template>

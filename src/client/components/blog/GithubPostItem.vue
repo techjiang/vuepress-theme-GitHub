@@ -43,6 +43,20 @@ const readingTime = computed(() => {
   const template = themeLocale.value.blog?.readingTime ?? ':minutes min read'
   return template.replace(':minutes', String(minutes))
 })
+
+/**
+ * Word count under the reading time.
+ *
+ * Both numbers come from the same build time pass, so the card can never
+ * disagree with the estimate next to it. The label is optional and drops out
+ * silently when a locale does not set one.
+ */
+const words = computed(() => {
+  const count = Number(props.post.words) || 0
+  const template = themeLocale.value.blog?.words
+  if (!count || !template) return ''
+  return template.replace(':words', String(count))
+})
 </script>
 
 <template>
@@ -66,11 +80,11 @@ const readingTime = computed(() => {
         :datetime="post.date ? new Date(post.date).toISOString() : undefined"
       >{{ date }}</time>
       <span
-        v-if="date && readingTime"
+        v-if="date && (readingTime || words)"
         class="github-post-separator"
         aria-hidden="true"
       >·</span>
-      <span v-if="readingTime">{{ readingTime }}</span>
+      <span v-if="readingTime || words">{{ [readingTime, words].filter(Boolean).join(' · ') }}</span>
     </p>
 
     <p

@@ -18,7 +18,8 @@ import { inferRoutePath } from 'vuepress/shared'
  * `.html` form stays reachable because `/guide.html` keeps its extension.
  *
  * @param {string} link
- * @param {string} [routeLocale]
+ * @param {string} [routeLocale] e.g. `/zh/`, when the link was written inside a
+ * nested locale
  * @returns {string}
  */
 export const resolveHref = (link, routeLocale) => {
@@ -40,18 +41,30 @@ export const resolveHref = (link, routeLocale) => {
   // keeps its extension.
   const isDirectory = !/\.[a-z0-9]+$/iu.test(pathPart) || pathPart.endsWith('/')
 
-  let path = inferRoutePath(pathPart)
+  const prefix = localePrefix(routeLocale)
+  // A link written inside a nested locale is usually relative to that locale,
+  // so it is prefixed *before* the route shape is inferred. Applying the prefix
+  // afterwards moved the locale *inside* the path (`/guide/zh/` instead of
+  // `/zh/guide/`), and the prefix was only kept out of `/zh/...` links that
+  // already had it — anything else under `/zh/` navigated out of the locale.
+  const source =
+    prefix && !pathPart.startsWith(prefix)
+      ? `${prefix}${pathPart.replace(/^\//u, '')}`
+      : pathPart
+
+  let path = inferRoutePath(source)
   if (!path.startsWith('/')) path = `/${path}`
 
   if (isDirectory && !path.endsWith('/')) {
     path = `${path.replace(/\.html$/iu, '')}/`
   }
 
-  if (routeLocale && routeLocale !== '/' && !path.startsWith(routeLocale)) {
-    // Keep links inside the language folder they were written in; a bare `/`
-    // link in a translated page should stay in that language.
-    path = path === '/' ? routeLocale : `/${routeLocale.replace(/^\/|\/$/gu, '')}${path}`
-  }
-
   return path + hash
+}
+
+/** Normalise a locale path into a usable prefix (`/zh/` → `/zh/`, `/` → ''). */
+const localePrefix = (routeLocale) => {
+  if (!routeLocale || routeLocale === '/') return ''
+  const trimmed = String(routeLocale).replace(/^\/|\/$/gu, '')
+  return trimmed ? `/${trimmed}/` : ''
 }

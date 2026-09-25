@@ -36,7 +36,10 @@
     margin-bottom: 16px;
     font-weight: 600;
     line-height: 1.25;
-    scroll-margin-top: calc(var(--github-navbar-height) + 16px);
+    // The only anchor offset in the theme: the sticky navbar plus a small gap.
+    // It must not be paired with a `scroll-padding-top` on `html` — the two add
+    // up, and the heading then lands a whole navbar height too low.
+    scroll-margin-top: calc(var(--github-navbar-height) + 12px);
   }
 
   h1 {
@@ -333,3 +336,74 @@ html[data-theme='dark'] .github-markdown-body .shiki,
 html[data-theme='dark'] .github-markdown-body .shiki span {
   color: var(--shiki-dark);
 }
+
+// Language badge and copy button, added to every highlighted code block on the
+// client. Kept at the end of the markdown stylesheet because they decorate the
+// code blocks defined above.
+.github-code-block {
+  position: relative;
+
+  // A highlighted fence is a `div` wrapper, an unhighlighted one is the `pre`
+  // itself; both are the positioned ancestor of the badge and the button.
+  pre {
+    padding-bottom: 34px;
+  }
+}
+
+.github-code-language {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 1;
+  padding: 1px 6px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 999px;
+  background-color: var(--github-canvas-default);
+  color: var(--github-fg-muted);
+  font-family: var(--github-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.github-code-copy {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  z-index: 1;
+  padding: 2px 8px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 6px;
+  background-color: var(--github-canvas-default);
+  color: var(--github-fg-muted);
+  font-size: 11px;
+  line-height: 18px;
+  cursor: pointer;
+  // Hidden until the block is hovered or the button is focused, so a page full
+  // of snippets does not read as a wall of buttons. Keyboard readers still get
+  // it: focus reveals it.
+  opacity: 0;
+  transition: opacity var(--github-transition), color var(--github-transition);
+
+  &:focus-visible,
+  &.is-copied {
+    opacity: 1;
+  }
+
+  &.is-copied {
+    border-color: var(--github-success-fg);
+    color: var(--github-success-fg);
+  }
+}
+
+.github-code-block:hover .github-code-copy {
+  opacity: 1;
+}
+
+// Touch devices have no hover, so the button is always visible there.
+@media (hover: none) {
+  .github-code-copy {
+    opacity: 1;
+  }
+}
+

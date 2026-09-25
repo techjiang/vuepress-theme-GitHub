@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vuepress/client'
 import GithubDropdownTransition from './GithubDropdownTransition.vue'
 import { useLanguageLinks, useNavLink } from '../composables/useNavLink.js'
@@ -16,6 +16,9 @@ const showLanguages = computed(() => languageLinks.value.length > 1)
 
 const openIndex = ref(-1)
 
+/** The button and its dropdown live in the same wrapper, so one ref is enough. */
+const items = ref([])
+
 watch(
   () => route.path,
   () => {
@@ -23,6 +26,41 @@ watch(
     emit('navigate')
   },
 )
+
+/**
+ * A dropdown opened by a button is a menu, so it has to behave like one:
+ * Escape and a click outside both close it. Without either, the only way out
+ * was to press the button again — and on the mobile drawer the panel stayed
+ * open across the page it just navigated to.
+ */
+const closeDropdowns = () => {
+  openIndex.value = -1
+}
+
+const onDocumentPointerDown = (event) => {
+  if (openIndex.value === -1) return
+  if (!(event.target instanceof Element)) return
+  // Path contains the shadow DOM too, which `contains` misses in a component.
+  const within = items.value.some((element) => element?.contains(event.target))
+  if (!within) closeDropdowns()
+}
+
+const onKeydown = (event) => {
+  if (event.key === 'Escape' && openIndex.value !== -1) {
+    event.stopPropagation()
+    closeDropdowns()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocumentPointerDown, true)
+  document.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown, true)
+  document.removeEventListener('keydown', onKeydown)
+})
 
 // Resolving once per item keeps the template readable; the composables are
 // cheap and reactive, so a small helper is all that is needed.
@@ -44,6 +82,7 @@ const linkState = computed(() =>
     <div
       v-for="({ item, self, children }, index) in linkState"
       :key="item.text ?? index"
+      :ref="(element) => (items[index] = element)"
       class="github-navbar-item"
     >
       <template v-if="children.length">
@@ -52,6 +91,7 @@ const linkState = computed(() =>
           class="github-navbar-link github-navbar-link-dropdown"
           :class="{ active: children.some((child) => child.isActive.value) }"
           :aria-expanded="openIndex === index"
+          :aria-haspopup="true"
           @click="openIndex = openIndex === index ? -1 : index"
         >
           {{ item.text }}
@@ -108,6 +148,8 @@ const linkState = computed(() =>
         type="button"
         class="github-navbar-link github-navbar-link-dropdown"
         :aria-expanded="openIndex === 'lang'"
+        :aria-haspopup="true"
+        :aria-label="themeLocale.selectLanguageAriaLabel ?? 'Select language'"
         @click="openIndex = openIndex === 'lang' ? -1 : 'lang'"
       >
         {{ themeLocale.selectLanguageText ?? 'Languages' }}

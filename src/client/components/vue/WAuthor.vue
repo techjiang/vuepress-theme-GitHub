@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { resolveAuthorLinks } from '../../utils/resolveAuthorLinks.js'
 
 const props = defineProps({
   /**
@@ -30,18 +31,12 @@ const props = defineProps({
   },
 })
 
-/**
- * A bare `QQ群` link has nothing to point at, so those entries carry the number
- * as their `link`. Only turn it into a URL when it actually looks like one,
- * otherwise the value is display-only.
- */
-const isExternal = (link) => /^https?:\/\//u.test(link ?? '')
-
 const initials = computed(() => String(props.name ?? '?').slice(0, 1))
 
-const visibleLinks = computed(() =>
-  props.links.filter((item) => item && (item.name || item.link)),
-)
+// Shared with the site footer, so the same `author.links` renders identically
+// wherever it appears. A bare `QQ群` value carries the group number as its
+// `link`; the resolver keeps it as display-only text rather than a dead anchor.
+const visibleLinks = computed(() => resolveAuthorLinks(props.links))
 </script>
 
 <template>
@@ -82,11 +77,11 @@ const visibleLinks = computed(() =>
         class="w-author-link"
       >
         <component
-          :is="isExternal(item.link) ? 'a' : 'span'"
+          :is="item.isExternal ? 'a' : 'span'"
           class="w-author-link-anchor"
-          :href="isExternal(item.link) ? item.link : undefined"
-          :target="isExternal(item.link) ? '_blank' : undefined"
-          :rel="isExternal(item.link) ? 'noopener noreferrer' : undefined"
+          :href="item.isExternal ? item.link : undefined"
+          :target="item.isExternal ? '_blank' : undefined"
+          :rel="item.isExternal ? 'noopener noreferrer' : undefined"
         >
           <span
             v-if="item.icon"

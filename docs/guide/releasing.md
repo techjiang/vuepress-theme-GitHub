@@ -12,7 +12,12 @@
 | --- | --- | --- |
 | 破坏性变更：选项改名/删除、默认值变化导致渲染不同、不再支持的 Node 版本 | major | `sidebarDepth` 语义反转 |
 | 新增能力且向后兼容：新选项、新组件、新插件键、新导出 | minor | 新增 `WAuthor` 组件与 `author` 选项 |
-| 只修行为、不动接口：bug 修复、样式微调、文档修正 | patch | 修 `resolveHref` 的路由转换 |
+| 只修行为、不动接口：bug 修复、样式微调、文档修正 | patch | 修一次词数统计 |
+
+`1.5.0` 是一次 minor：新增了 `progressBar`、`codeBlockLanguage`、`numbered`、
+`drawerTrapFocus` 四个选项（都有默认值，默认行为向后兼容），同时修掉了一批只在
+嵌套 locale 或多语言下才暴露的 bug。**修 bug 本身是 patch**，但同一次发布里带了新增
+能力，所以取 minor 里较高的那个数字。
 
 主题在 `1.x` 阶段对「新增可选能力」非常宽松：新增选项一律给默认值，`author` 缺省为
 `null`、页脚不渲染作者区块 —— 这类改动不构成破坏，走 minor。
@@ -24,9 +29,9 @@
 ```bash
 npm ci
 npm run lint          # 0 error（4 条 v-html warning 是既有基线）
-npm test              # 纯函数单测
-npm run test:build    # 构建 fixture 站点并断言产物
-npm run test:browser  # 需要先 npx playwright install chromium
+npm test              # 纯函数单测（当前 19）
+npm run test:build    # 构建 fixture 站点并断言产物（当前 24）
+npm run test:browser  # 需要先 npx playwright install chromium（当前 20）
 ```
 
 再确认文档站能构建：

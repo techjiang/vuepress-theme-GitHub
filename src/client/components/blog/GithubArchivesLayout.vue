@@ -3,7 +3,9 @@ import { computed } from 'vue'
 import { usePageLang } from 'vuepress/client'
 import GithubListItemLayout from './GithubListItemLayout.vue'
 import { useArchives } from '../../composables/useBlog.js'
+import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
+const themeLocale = useThemeLocaleData()
 const archives = useArchives()
 const lang = usePageLang()
 
@@ -17,8 +19,18 @@ const monthFormatter = computed(() => {
   }
 })
 
+/**
+ * Month name for the archive heading.
+ *
+ * `Intl` output wins when the runtime has the locale data; otherwise the
+ * `archiveMonths` option is used, which is what a non Latin locale needs to
+ * override anyway (`Intl` alone always produces a name in the page language).
+ */
 const monthName = (month) => {
+  const configured = themeLocale.value.archiveMonths
   const formatter = monthFormatter.value
+
+  if (Array.isArray(configured) && configured[month]) return configured[month]
   if (!formatter) return String(month + 1)
   return formatter.format(new Date(Date.UTC(2024, month, 1)))
 }
@@ -30,7 +42,7 @@ const monthName = (month) => {
       v-if="!archives.length"
       class="github-blog-empty"
     >
-      No dated posts yet.
+      {{ themeLocale.noDatedPosts ?? 'No dated posts yet.' }}
     </p>
 
     <section

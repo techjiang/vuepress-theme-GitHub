@@ -3,7 +3,7 @@
   <h1>vuepress-theme-GitHub</h1>
   <p>一个仿 GitHub 风格的 VuePress 2 主题 —— 文档站、博客与组件库，完全独立实现</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.2.0-cb3837" alt="version" />
+    <img src="https://img.shields.io/badge/version-1.5.0-cb3837" alt="version" />
     <img src="https://img.shields.io/badge/node-%3E%3D22.11.0-3fb950" alt="node" />
     <img src="https://img.shields.io/badge/vuepress-2.0.0--rc.31-0969da" alt="vuepress" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
@@ -54,14 +54,21 @@ scripts/                          构建、清理，以及三套测试
 - **博客** — 从 `/posts/` 收集文章并按日期倒序，构建期生成标签页、标签总览、归档与分页
 - **首页** — Hero、actions 与特性网格，完全由 frontmatter 驱动
 - **组件库** — `WCard`、`WCardList`、`WSteps`、`WStep`、`Badge`、`WNote`、`WDetails`、
-  `WMark`、`WRepoCard`、`FriendLinks`、`WAuthor`，全局注册，markdown 直接可用
-- **Readme 排版** — 标题下划线、条纹表格、任务列表、`kbd`、`details`，代码块带复制按钮
-- **页脚** — 编辑链接（识别 GitHub / GitLab / Gitee / Bitbucket / CNB）、更新时间、贡献者头像
+  `WMark`、`WRepoCard`、`FriendLinks`、`WAuthor`，全局注册，markdown 直接可用。
+  **组件的正文也按 markdown 渲染**，所以正文里可以放心写 `` `代码` ``、**加粗**、列表与
+  代码围栏，不必嵌 HTML
+- **Readme 排版** — 标题下划线、条纹表格、任务列表、`kbd`、`details`
+- **代码块** — 右上角语言标签、右下角一键复制，有没有代码高亮器都能用
+- **阅读体验** — 顶部阅读进度条（滚动不触发重渲染）、页内目录编号、预估阅读时间与字数
+- **页脚** — 编辑链接（识别 GitHub / GitLab / Gitee / Bitbucket / CNB）、更新时间、
+  贡献者（头像 + 名称，平台不提供头像时用首字母占位）
 - **作者信息** — 主题选项 `author` 声明一次，全站页脚与首页复用；也可用 `WAuthor` 组件单页排版
 - **浅色与深色** — GitHub Primer 配色，跟随系统偏好，手动切换后持久化
 - **多语言** — 每个 locale 有自己的头部/侧边栏/博客路由与 UI 文案，导航栏带语言下拉
-- **可访问** — skip link、landmark、带标签的控件、可见焦点、可 `Escape` 关闭的移动端抽屉，
-  以及 `prefers-reduced-motion` 兜底
+- **可访问** — skip link、landmark、带标签的控件、可见焦点、`prefers-reduced-motion` 兜底，
+  以及一个真正的模态抽屉（焦点移入、`Tab` 锁在内部、`Escape` 关闭并把焦点还回去）
+- **位置可靠** — 吸顶导航栏真的吸顶、每个锚点都落在导航栏正下方、页内目录的高亮与
+  读者所在章节一致（这三条只有真去量位置才测得出，见[测试](./docs/guide/testing.md)）
 
 ## 安装
 
@@ -130,6 +137,10 @@ export default defineUserConfig({
 | `notFound` | `string[]` | 内置 | 404 页面显示的文字 |
 | `backToTop` | `boolean` | `true` | 显示返回顶部按钮 |
 | `toggleColorMode` | `boolean` | `true` | 显示配色切换按钮 |
+| `progressBar` | `boolean` | `true` | 顶部阅读进度条 |
+| `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
+| `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
+| `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
 | `tocTitle` | `string` | `On this page` | 页内目录上方的标题 |
 | `skipToContent` | `string` | `Skip to content` | skip link 文案 |
 | `toggleSidebar` | `string` | `Toggle sidebar` | 导航开关与移动端抽屉的文案 |
@@ -157,6 +168,7 @@ export default defineUserConfig({
 | `blog.perPage` | `number` | `12` | 每页文章数 |
 | `blog.pagination` | `boolean` | `true` | 是否分页 |
 | `blog.readingTime` | `string` | `:minutes min read` | 日期后的阅读时间文案，`:minutes` 会被替换 |
+| `blog.words` | `string` | `:words words` | 阅读时间旁的字数文案，`:words` 会被替换；不设则不显示 |
 
 ### 插件
 
@@ -200,15 +212,18 @@ npm test             # 纯函数单测
 npm run test:build   # 构建 fixture 站点并断言产物
 npm run test:browser # 在 Chromium 中实跑构建产物
 npm run test:all     # 以上四层按序全跑
+                     # 当前：单元 26 / 集成 26 / 浏览器 28
 npm run docs:dev     # 构建主题，然后启动文档站 dev server
 npm run docs:build   # 构建主题，然后构建文档站
 ```
 
-`npm run test:browser` 需要先执行一次 `npx playwright install chromium`。CI 中 lint、
-单测与集成测试都排在构建之前。
+`npm run test:browser` 需要先执行一次 `npx playwright install chromium`，并且**必须先
+构建 fixture**（`npm run test:build`）——产物比 `src/` 旧时它会直接报错，而不是拿上一次
+的产物跑出一片绿。这四条在 CI 里按序全跑。
 
-分层是有原因的：构建打印 `success` 也可能生成了一个没人链接的页面，链接正确的页面也
-可能在客户端抛错。见[测试](./docs/guide/testing.md)。
+分层是有原因的：构建打印 `success` 也可能生成了一个没人链接的页面；链接正确的页面也
+可能在客户端抛错；而**元素都在、位置全错**（导航栏不吸顶、锚点落点偏了一个导航栏的
+高度）只有真去量位置才看得出来。见[测试](./docs/guide/testing.md)。
 
 ## 部署
 
@@ -281,7 +296,16 @@ theme: githubTheme({
 - 页内目录由渲染后的 DOM 构建，而 DOM 只存在于客户端，所以 `Layout` 把它放在
   `<ClientOnly>` 里。在服务端渲染会吐出一个空 `<nav>`、再由客户端填充 —— 那是
   hydration 不一致。它的激活项按滚动位置计算，而不是用 `IntersectionObserver`
-  （后者只上报当前屏幕上的标题）。
+  （后者只上报当前屏幕上的标题），并且滚动测量合并进 `requestAnimationFrame`。
+- **locale 前缀要在 `inferRoutePath` 之前加。** 先算路由再补前缀会把前缀拼进路径中间
+  （`/guide/zh/`）。同一个规则适用于侧边栏配置的 key 匹配：key 不写语言前缀而路由写，
+  因此两种拼法都要比较。
+- **两端共用的规则要把结果放进 payload，而不是各算一遍。** 标签 slug 走
+  `assignTagSlugs`，构建期生成目录、客户端查同一张表，链接与目录不可能分叉。
+- **组件名解析失败是运行时错误。** 文档里让用户直接用的组件必须全局注册（`WCard`、
+  `WSteps` …），否则页面那块是空的，而构建日志照样打印 `success`。
+- **客户端用的选择器要以最弱的渲染器为准。** 代码块包装（`div.language-x`）是可选
+  （关了高亮器就没有），`pre > code` 才是稳定锚点。
 
 ## 文档索引
 
@@ -311,6 +335,8 @@ theme: githubTheme({
 | [发版](./docs/guide/releasing.md) | 版本增量规则、发布前验证、打包实测 |
 | [开发文档](./docs/guide/development.md) | 主题内部构造、新增组件、排查构建问题 |
 | [测试](./docs/guide/testing.md) | 四层测试与 fixture 站点 |
+| [使用文档](./使用文档.md) | 从安装到上线的完整使用手册 |
+| [改进开发文档](./改进开发文档.md) | 各版的修改、原因与要绕开的坑 |
 | [更新日志](./CHANGELOG.md) | 各版本变更 |
 
 ## 许可证

@@ -2,6 +2,7 @@ import { getDirname, path } from 'vuepress/utils'
 import { collidesWith, resolvePostsDir } from './utils/collectPosts.js'
 import { createBlogPages } from './utils/createBlogPages.js'
 import { defineBlogData } from './utils/defineBlogData.js'
+import { inlineComponentBodyPlugin } from './utils/inlineComponentBody.js'
 import { assignDefaultLocaleOptions } from './utils/resolveLocaleOptions.js'
 import { resolveThemePlugins } from './utils/resolveThemePlugins.js'
 
@@ -58,6 +59,19 @@ export const githubTheme = (options = {}) => {
     templateDev: path.resolve(__dirname, '../../templates/dev.html'),
 
     clientConfigFile: path.resolve(__dirname, '../client/config.js'),
+
+    /**
+     * Render the *body* of a container component as markdown.
+     *
+     * A component written into markdown is handed to Vue as one opaque block,
+     * so its body reached the browser as the author typed it — `` `code` `` and
+     * `**bold**` showed up literally inside every `WNote` and `WCard`. The rule
+     * below rewrites the body at build time, which fixes every existing usage
+     * without shipping a markdown renderer to the client.
+     */
+    extendsMarkdown: (md) => {
+      md.use(inlineComponentBodyPlugin)
+    },
 
     extendsPage: (page) => {
       page.data.filePathRelative = page.filePathRelative

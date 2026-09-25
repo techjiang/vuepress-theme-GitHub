@@ -1,6 +1,6 @@
 <script setup>
 import { useEventListener } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePageFrontmatter, useRoutePath } from 'vuepress/client'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
 import { buildHeaderTree } from '../utils/buildHeaderTree.js'
@@ -71,9 +71,21 @@ const syncActive = () => {
 
   if (!elements.length) return
 
-  // Anything within this band below the (sticky) navbar counts as "current", so
-  // a heading the reader has just scrolled to wins over the one above it.
-  const threshold = window.scrollY + navbarOffset() + 8
+  // Anything above this line counts as "current", so a heading the reader has
+  // just scrolled to wins over the one above it.
+  //
+  // The line has to match where an anchor actually lands, or clicking an entry
+  // highlights the one above it: the browser scrolls until the heading is
+  // `scroll-margin-top` below the top of the viewport, so the spy has to use
+  // the very same value. It used to use `--github-navbar-height + 8` while the
+  // headings carry `--github-navbar-height + 12`, and the 4px difference was
+  // enough for the target to miss its own threshold — the highlight sat one
+  // entry behind, for every entry.
+  //
+  // `scroll-margin-top` is read from a real heading instead of being recomputed,
+  // so the two cannot drift again, and the tolerance below absorbs sub-pixel
+  // rounding in the browser's own scroll maths.
+  const threshold = window.scrollY + headingOffset() + 2
 
   let current = elements[0].slug
   for (const { slug, element } of elements) {
@@ -90,8 +102,26 @@ const syncActive = () => {
   activeId.value = current
 }
 
-const navbarOffset = () => {
+/**
+ * How far below the top of the viewport an anchored heading comes to rest.
+ *
+ * Read from a rendered heading, so it is the browser's own `scroll-margin-top`
+ * (see `markdown.scss`) rather than a second copy of the same arithmetic — a
+ * copy is exactly what let the highlight fall one entry behind.
+ */
+const headingOffset = () => {
   if (typeof document === 'undefined') return 0
+
+  const sample = document.querySelector(
+    '[vp-content] :is(h1, h2, h3, h4, h5, h6), .github-markdown-body :is(h1, h2, h3, h4, h5, h6)',
+  )
+  if (!sample) return 0
+
+  const margin = Number.parseFloat(getComputedStyle(sample).scrollMarginTop)
+  if (Number.isFinite(margin)) return margin
+
+  // No `scroll-margin-top` (a site that overrides the stylesheet): fall back to
+  // the navbar height, which is the offset the anchor is aiming for.
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue('--github-navbar-height')
     .trim()
@@ -103,14 +133,31 @@ const navbarOffset = () => {
 // highlight jumping away as the page scrolls underneath.
 const isHovered = ref(false)
 
+/**
+ * Coalesce scroll handling into one measurement per frame.
+ *
+ * `syncActive` is O(headings) and reads `getBoundingClientRect` for each of
+ * them, so running it on every scroll event made a long document measure the
+ * same layout several times per frame — the classic "scroll feels heavy on a
+ * big page" bug. Resize is coalesced too because it lands in bursts.
+ */
+let frame = 0
+const scheduleSync = () => {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    syncActive()
+  })
+}
+
 const onScroll = () => {
   if (isHovered.value) return
-  syncActive()
+  scheduleSync()
 }
 
 onMounted(() => {
   useEventListener(window, 'scroll', onScroll, { passive: true })
-  useEventListener(window, 'resize', syncActive, { passive: true })
+  useEventListener(window, 'resize', scheduleSync, { passive: true })
   syncActive()
 })
 
@@ -133,6 +180,8 @@ const keepActiveVisible = () =>
   })
 
 watch(activeId, keepActiveVisible, { flush: 'post' })
+
+onUnmounted(() => cancelAnimationFrame(frame))
 </script>
 
 <template>
@@ -150,6 +199,8 @@ watch(activeId, keepActiveVisible, { flush: 'post' })
       class="github-toc-scroll"
       @mouseenter="isHovered = true"
       @mouseleave="isHovered = false"
+      @focusin="isHovered = true"
+      @focusout="isHovered = false"
     >
       <ul class="github-toc-list">
         <GithubTocItem

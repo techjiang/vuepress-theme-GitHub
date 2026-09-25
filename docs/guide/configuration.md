@@ -26,6 +26,10 @@
 | `notFound` | `string[]` | 内置 | 404 页面显示的文字 |
 | `backToTop` | `boolean` | `true` | 显示返回顶部按钮 |
 | `toggleColorMode` | `boolean` | `true` | 显示配色切换按钮 |
+| `progressBar` | `boolean` | `true` | 顶部阅读进度条 |
+| `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
+| `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
+| `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
 | `footer` | `object` | `null` | 站点页脚：`{ message, copyright }` |
 | `author` | `object` | `null` | 作者信息，见下方「作者选项」 |
 | `search` | `boolean \| object` | `true` | 本地搜索，见[搜索](/guide/search.md) |
@@ -40,6 +44,12 @@
 | --- | --- | --- | --- |
 | `selectLanguageText` | `string` | `Languages` | 语言下拉的文案 |
 | `tocTitle` | `string` | `On this page` | 页内目录上方的标题 |
+| `paginationLabel` | `string` | `Pagination` | 翻页区域的 landmark 名称 |
+| `breadcrumbLabel` | `string` | `Breadcrumb` | 博客面包屑的名称 |
+| `codeBlockLabel` | `string` | `Copy code` | 代码复制按钮的文案 |
+| `codeBlockCopied` | `string` | `Copied` | 复制成功后的按钮文案 |
+| `noDatedPosts` | `string` | `No dated posts yet.` | 归档中没有带日期文章时的提示 |
+| `archiveMonths` | `string[]` | 英文 12 个月 | 归档视图的月份名 |
 | `skipToContent` | `string` | `Skip to content` | skip link 文案 |
 | `toggleSidebar` | `string` | `Toggle sidebar` | 导航开关与移动端抽屉的文案 |
 | `sidebarLabel` | `string` | 站点标题 + `navigation` | 侧边栏 landmark 的可访问名称 |
@@ -49,6 +59,7 @@
 | `openRepoLabel` | `string` | `Open {host} repository` | 仓库链接的可访问名称 |
 | `authorLabel` | `string` | `Author` | 页脚里作者名称前面的标签 |
 | `blog.*` | `object` | 见[博客](/guide/blog.md) | 博客各处的标题与文案 |
+| `blog.words` | `string` | `:words words` | 阅读时间旁的字数文案；不设则不显示 |
 
 ## 作者选项
 
@@ -101,7 +112,36 @@ theme: githubTheme({
 - 更深的标题会嵌套成树，折叠时仍保留在 DOM 中，所以每个条目都保留自己的锚点。
 - `numbered: true`（默认）会给嵌套标题加上大纲编号，GitHub 风格：`1.1`、`1.2`、`2.1`。
   已经以数字开头的标题不动，页面第一个标题也不动 —— 与 GitHub 的行为一致。
+- 指针悬停或键盘聚焦在目录上时，高亮暂停跟随滚动 —— 否则点击深层条目时高亮会在脚下跳走。
 - 页面 frontmatter 里写 `toc: false` 可隐藏本页的目录。
+
+## 阅读体验
+
+进度条、代码块的语言标签与复制按钮、阅读时间与字数，都在
+[阅读体验](/guide/reading.md) 里。三个开关：
+
+```js
+theme: githubTheme({
+  progressBar: false,
+  numbered: false,
+  codeBlockLanguage: false,
+})
+```
+
+## 无障碍
+
+主题已经处理好的部分：
+
+- **skip link** 是 Tab 能到达的第一个元素，回车把焦点移到 `<main>`
+- 导航栏、侧边栏、页内目录、翻页区各有独立的 landmark 名称
+- 移动端抽屉是 `role="dialog"` + `aria-modal`：打开时焦点移入、`Tab` 循环在内部、
+  `Escape` 关闭并把焦点还给开关按钮，关闭后解除页面滚动锁
+- 配色切换按钮用 `aria-pressed` 暴露状态，图标与页面实际配色永远一致
+- 代码块复制按钮有可读名称，键盘 `Tab` 到即显示
+- 尊重 `prefers-reduced-motion`：所有动画与平滑滚动降级
+
+自定义组件时请保持同样的习惯：**读 `window` 的代码放进 `onMounted`**，不要用
+「先渲染 false、挂载后再改成 true」的 ref —— 那会造成 hydration 不一致。
 
 ## 导航栏
 
@@ -171,7 +211,7 @@ lastUpdated: false
 | --- | --- | --- |
 | `activeHeaderLinks` | 启用 | `@vuepress/plugin-active-header-links` |
 | `autoFrontmatter` | 启用 | `@vuepress/plugin-auto-frontmatter` |
-| `backToTop` | 启用 | `@vuepress/plugin-back-to-top` |
+| `backToTop` | 启用 | 主题自带的返回顶部按钮（不再是插件，见下） |
 | `catalog` | 启用 | `@vuepress/plugin-catalog`，已排除 posts 目录 |
 | `copyCode` | 启用 | `@vuepress/plugin-copy-code` |
 | `feed` | 有 hostname 时 | `@vuepress/plugin-feed` |
@@ -183,6 +223,12 @@ lastUpdated: false
 | `seo` | 有 hostname 时 | `@vuepress/plugin-seo` |
 | `shiki` | 启用 | `@vuepress/plugin-shiki` |
 | `sitemap` | 有 hostname 时 | `@vuepress/plugin-sitemap` |
+
+<WNote type="note" title="返回顶部按钮属于主题，不来自插件">
+  主题自己渲染返回顶部按钮。早前它同时启用了 `@vuepress/plugin-back-to-top`，
+  于是每个页面出现**两个**叠在一起的返回顶部控件，而插件那个不由本主题设计样式。
+  插件已移除；`themePlugins.backToTop: false` 仍然有效，会关闭主题自己的按钮。
+</WNote>
 
 ```js
 themePlugins: {

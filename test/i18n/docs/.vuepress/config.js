@@ -19,7 +19,7 @@ export default defineUserConfig({
     hostname: 'https://example.com',
     themePlugins: { shiki: false, prismjs: false, feed: false, sitemap: false, seo: false },
     navbar: [{ text: 'Blog', link: '/blog/' }],
-    sidebar: { '/guide/': ['/guide/README.md'] },
+    sidebar: { '/guide/': ['/guide/README.md', '/guide/long.md', '/guide/components.md'] },
     blog: { perPage: 2 },
     locales: {
       '/zh/': {

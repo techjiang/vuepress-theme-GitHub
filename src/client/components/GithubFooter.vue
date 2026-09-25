@@ -2,20 +2,18 @@
 import { computed } from 'vue'
 import { useSiteData } from 'vuepress/client'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
+import { resolveAuthorLinks } from '../utils/resolveAuthorLinks.js'
 
 const site = useSiteData()
 const themeLocale = useThemeLocaleData()
 
 /**
- * Author links, declared once as `author.links` in the theme options. Entries
- * whose `link` is not an absolute URL (a QQ group number, for instance) are
- * rendered as plain text rather than a dead anchor.
+ * Author links, declared once as `author.links` in the theme options. The same
+ * resolver `WAuthor` uses, so the two render an identical list; entries whose
+ * `link` is not an absolute URL (a QQ group number) stay plain text rather than
+ * becoming a dead anchor.
  */
-const authorLinks = computed(() =>
-  (themeLocale.value.author?.links ?? []).filter((item) => item?.name),
-)
-
-const isExternal = (link) => /^https?:\/\//u.test(link ?? '')
+const authorLinks = computed(() => resolveAuthorLinks(themeLocale.value.author?.links))
 </script>
 
 <template>
@@ -41,7 +39,7 @@ const isExternal = (link) => /^https?:\/\//u.test(link ?? '')
           :key="`${item.name}-${item.link}`"
         >
           <a
-            v-if="isExternal(item.link)"
+            v-if="item.isExternal"
             :href="item.link"
             target="_blank"
             rel="noopener noreferrer"

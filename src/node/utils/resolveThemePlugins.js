@@ -1,7 +1,6 @@
 import { isPlainObject } from 'vuepress/shared'
 import { activeHeaderLinksPlugin } from '@vuepress/plugin-active-header-links'
 import { autoFrontmatterPlugin } from '@vuepress/plugin-auto-frontmatter'
-import { backToTopPlugin } from '@vuepress/plugin-back-to-top'
 import { catalogPlugin } from '@vuepress/plugin-catalog'
 import { copyCodePlugin } from '@vuepress/plugin-copy-code'
 import { feedPlugin } from '@vuepress/plugin-feed'
@@ -27,7 +26,16 @@ const asOptions = (value) => (isPlainObject(value) ? value : {})
  *
  * @param {Record<string, any>} localeOptions
  */
-export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOptions }) => {  const search = themePlugins.slimsearch ?? themePlugins.search ?? localeOptions.search ?? true
+export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOptions }) => {
+  const search = themePlugins.slimsearch ?? themePlugins.search ?? localeOptions.search ?? true
+
+  // `themePlugins.backToTop` was the switch of the *plugin* that used to render
+  // a second button. The theme now owns the only one, so the flag is forwarded
+  // to the option the layout reads — a site that turned the plugin off keeps
+  // the button off, and nothing silently changes meaning.
+  if (themePlugins.backToTop === false) {
+    localeOptions.backToTop = false
+  }
 
   const plugins = []
 
@@ -62,9 +70,12 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
     )
   }
 
-  if (themePlugins.backToTop !== false) {
-    plugins.push(backToTopPlugin(asOptions(themePlugins.backToTop)))
-  }
+  // No `@vuepress/plugin-back-to-top`: the theme ships its own button
+  // (`GithubBackToTop`), and enabling both put *two* controls for the same
+  // action on every page, on top of each other. The plugin's button is not
+  // styled by this theme, so it rendered as a bare arrow behind the real one.
+  // `themePlugins.backToTop` is still honoured — as the switch of the theme's
+  // own button, forward to the client through the locale options.
 
   if (themePlugins.catalog !== false) {
     const postsDir = localeOptions.blog?.postsDir ?? 'posts'

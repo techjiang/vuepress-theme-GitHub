@@ -1,5 +1,5 @@
 /**
- * Slug used for tag archive folders.
+ * Slug used for tag archive folders and for the tag anchors on a post page.
  *
  * The value has to survive VuePress' page path resolution untouched:
  * `encodeURI(path.split('/').map(sanitizeFileName).join('/'))`. Anything that
@@ -23,7 +23,9 @@ export const slugify = slugifyCore
  * Deterministic, dependency-free slug rule shared by the Node and client sides.
  *
  * `hash` is a small FNV-1a variant rather than `node:crypto` so the browser
- * bundle can import this file directly and get byte-identical results.
+ * bundle can import this file directly and get byte-identical results — the
+ * generated folder and the link that points at it are produced on two different
+ * runtimes, so "close enough" would 404.
  *
  * @param {string} value
  * @returns {string}
@@ -48,6 +50,44 @@ export function slugifyCore(value) {
   if (roundTrip !== base) return `${base}-${hash(text)}`
 
   return base
+}
+
+/**
+ * Give every tag of one locale a slug no other tag of that locale shares.
+ *
+ * `slugify` already disambiguates two *different* spellings of one tag. This
+ * catches the remaining collapse: two tags that differ only in characters the
+ * slug rule drops and that then meet again on the same slug, plus the case of
+ * two tags whose *hash* collides (32 bit, so not impossible on a huge site).
+ * Without it two tags map onto one archive route, and whichever the build
+ * creates last silently wins — a tag page that lists the wrong posts.
+ *
+ * Slugs are assigned in the order the tags are given, so the result is stable
+ * for a fixed post set, and an existing folder never moves because an unrelated
+ * tag was added later.
+ *
+ * @param {string[]} tags tag names, deduplicated by the caller
+ * @returns {Map<string, string>} tag name → unique slug
+ */
+export const assignTagSlugs = (tags = []) => {
+  const used = new Set()
+  const slugs = new Map()
+
+  for (const tag of tags) {
+    const candidate = slugify(tag)
+    let slug = candidate
+    let suffix = 1
+
+    while (used.has(slug)) {
+      suffix += 1
+      slug = `${candidate}-${suffix}`
+    }
+
+    used.add(slug)
+    slugs.set(tag, slug)
+  }
+
+  return slugs
 }
 
 const hash = (value) => {

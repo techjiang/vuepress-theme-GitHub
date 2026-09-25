@@ -28,9 +28,25 @@ const props = defineProps({
   },
 })
 
+/**
+ * Absolute URL of the repository.
+ *
+ * A `repo` that already carries a scheme is used verbatim: rewriting it to
+ * `github.com` sent a GitLab or CNB card to a page that does not exist. A bare
+ * `owner/name` is completed against the host the page is served from, so a self
+ * hosted Forge works without yet another option; when there is no `window`
+ * (SSR), GitHub is the documented default.
+ */
 const href = computed(() => {
-  if (/^https?:/u.test(props.repo)) return props.repo
-  return `https://github.com/${props.repo}`
+  const repo = props.repo
+  if (/^[a-z][a-z0-9+.-]*:/iu.test(repo) || repo.startsWith('//')) return repo
+
+  try {
+    const host = typeof window !== 'undefined' ? window.location.origin : null
+    return host ? new URL(`/${repo.replace(/^\//u, '')}`, host).href : `https://github.com/${repo}`
+  } catch {
+    return `https://github.com/${repo}`
+  }
 })
 
 const shortName = computed(() => props.repo.replace(/^https?:\/\/[^/]+\//u, ''))

@@ -1,4 +1,5 @@
 export * from './collectPosts.js'
+export * from './inlineComponentBody.js'
 export * from './createBlogPages.js'
 export * from './defineBlogData.js'
 export * from './resolveLocaleOptions.js'

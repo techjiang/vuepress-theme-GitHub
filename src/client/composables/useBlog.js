@@ -1,10 +1,16 @@
-import { useRoute, useRouteLocale } from 'vuepress/client'
+import { usePageFrontmatter, useRoute, useRouteLocale } from 'vuepress/client'
 import { slugifyCore } from '../../node/utils/slugify.js'
 import { localeOf, resolveTagPath } from '../utils/localeOf.js'
 import { computed } from 'vue'
 import { useThemeLocaleData } from './useThemeLocaleData.js'
 
-const fallback = { enabled: false, posts: [], tagsPath: '/blog/tags/', localePaths: ['/'] }
+const fallback = {
+  enabled: false,
+  posts: [],
+  tagsPath: '/blog/tags/',
+  localePaths: ['/'],
+  tagSlugs: {},
+}
 
 /** Blog data injected by the theme on the Node side. */
 export const useBlogData = () => {
@@ -43,6 +49,26 @@ export const useBlogPaths = () => {
 }
 
 /**
+ * Slug of a tag, as it appears in the archive route of the current locale.
+ *
+ * The map is built on the Node side and shipped in the payload, so the link and
+ * the folder are the same string: two tags can never collapse onto one archive
+ * (which would silently show the wrong posts), and a tag added later cannot move
+ * an existing folder. The local `slugifyTag` computation is only the fallback
+ * for a tag that reached the client without passing through the payload.
+ */
+export const useTagSlug = () => {
+  const blogData = useBlogData()
+  const localePath = useRouteLocale()
+
+  return (tag) => {
+    const locale = localePath.value || '/'
+    const map = blogData.value.tagSlugs?.[locale] ?? blogData.value.tagSlugs?.['/'] ?? {}
+    return map[tag] ?? slugifyTag(tag)
+  }
+}
+
+/**
  * Route of a post's tag archive, in the locale the post is listed in.
  *
  * A post rendered inside `/zh/` must link to the Chinese archive; building the
@@ -51,8 +77,9 @@ export const useBlogPaths = () => {
  */
 export const useTagPath = () => {
   const paths = useBlogPaths()
+  const tagSlug = useTagSlug()
 
-  return (tag) => resolveTagPath(paths.value.tagsPath, slugifyTag(tag), paths.value.localePath)
+  return (tag) => resolveTagPath(paths.value.tagsPath, tagSlug(tag), paths.value.localePath)
 }
 
 const withSlash = (value, fallback) => `${String(value ?? fallback).replace(/\/$/u, '')}/`
@@ -112,6 +139,63 @@ export const useTagPosts = (tag = useCurrentTag()) => {
   const posts = usePosts()
 
   return computed(() => posts.value.filter((post) => post.tags.includes(tag.value)))
+}
+
+/**
+ * Paginate a list for the *generated* pages.
+ *
+ * `perPage` is read from the frontmatter first: the Node side stamps every
+ * generated page with the page size it used, and both sides have to agree or a
+ * route exists with no link to it (or a link exists with no route).
+ */
+export const usePagination = (items, { path }) => {
+  const frontmatter = usePageFrontmatterSafe()
+  const blog = useBlogLocaleData()
+
+  const perPage = computed(() =>
+    Math.max(1, Number(frontmatter.value.perPage ?? blog.value.perPage ?? 12) || 1),
+  )
+
+  const pagination = computed(
+    () => frontmatter.value.page !== undefined || blog.value.pagination !== false,
+  )
+
+  const currentPage = computed(() => {
+    const page = Number(frontmatter.value.page ?? 1)
+    return Number.isFinite(page) && page > 0 ? Math.trunc(page) : 1
+  })
+
+  const totalPages = computed(() =>
+    pagination.value ? Math.max(1, Math.ceil(items.value.length / perPage.value)) : 1,
+  )
+
+  const safePage = computed(() => Math.min(Math.max(currentPage.value, 1), totalPages.value))
+
+  const paged = computed(() =>
+    pagination.value
+      ? items.value.slice((safePage.value - 1) * perPage.value, safePage.value * perPage.value)
+      : items.value,
+  )
+
+  const base = computed(() => withSlash(path?.value ?? '/blog/'))
+  const pageLink = (page) => (page <= 1 ? base.value : `${base.value}page/${page}/`)
+
+  return { perPage, currentPage: safePage, totalPages, paged, pageLink }
+}
+
+/**
+ * Page frontmatter, with a fallback for a context without a VuePress app.
+ *
+ * `usePageFrontmatter` injects the current page; calling it outside a component
+ * (a plain `node` test that imports the module) would throw, and a lazy test
+ * suite should not have to boot VuePress to check a pagination rule.
+ */
+const usePageFrontmatterSafe = () => {
+  try {
+    return usePageFrontmatter()
+  } catch {
+    return computed(() => ({}))
+  }
 }
 
 /** All tags with their post count, sorted by count then name. */
@@ -201,3 +285,4 @@ export const useBlogLocaleData = () => {
   const themeLocale = useThemeLocaleData()
   return computed(() => themeLocale.value.blog ?? {})
 }
+

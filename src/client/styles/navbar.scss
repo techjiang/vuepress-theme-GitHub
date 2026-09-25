@@ -15,6 +15,9 @@
   height: var(--github-navbar-height);
   margin: 0 auto;
   padding: 0 16px;
+  // Nothing inside the bar may stick out of it: an overflowing control is
+  // clipped away by `overflow-x: clip` on `html` and becomes unreachable.
+  min-width: 0;
 }
 
 .github-navbar-brand {
@@ -25,6 +28,13 @@
   color: var(--github-fg-default);
   font-weight: 600;
   white-space: nowrap;
+  // The brand is the only item that may shrink. Without a `min-width` and a
+  // `flex` basis the title keeps its intrinsic width, and on a 320px screen the
+  // controls after it (colour toggle, menu button) are pushed past the right
+  // edge — invisible, because `overflow-x` hides the scrollbar rather than the
+  // overflow itself.
+  min-width: 0;
+  flex: 0 1 auto;
 
   &:hover {
     text-decoration: none;
@@ -34,6 +44,8 @@
 .github-navbar-logo {
   width: 32px;
   height: 32px;
+  // The logo is decorative next to the title, so it gives up room first.
+  flex: none;
 }
 
 .github-navbar-logo-mark {
@@ -42,6 +54,10 @@
 
 .github-navbar-title {
   font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .github-navbar-links {
@@ -169,6 +185,9 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  // The last controls in the bar: they must stay reachable at any width, so
+  // they keep their size while the brand title shrinks.
+  flex: none;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -188,6 +207,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  flex: none;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;

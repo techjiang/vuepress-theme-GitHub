@@ -20,6 +20,13 @@
  * @property {string} siteNavLabel
  * @property {string} pageNavLabel
  * @property {string} openRepoLabel `Open {host} repository`
+ * @property {string[]} archiveMonths Month names used by the archive view
+ * @property {string} noDatedPosts Empty state of the archive view
+ * @property {string} paginationLabel Accessible name of the pagination nav
+ * @property {string} breadcrumbLabel Accessible name of the blog breadcrumb
+ * @property {string} codeBlockLabel Label of the code copy button
+ * @property {string} codeBlockCopied Label shown right after a copy
+ * @property {string} blog.words `:words words`
  */
 
 /**
@@ -41,6 +48,10 @@
  * @property {string[]} [notFound]
  * @property {boolean} [backToTop]
  * @property {boolean} [toggleColorMode]
+ * @property {boolean} [progressBar] Reading progress bar
+ * @property {boolean} [numbered] Number nested headings in the table of contents
+ * @property {boolean} [codeBlockLanguage] Show the language and a copy button on code blocks
+ * @property {boolean} [drawerTrapFocus] Trap focus inside the mobile drawer
  * @property {string} [home]
  * @property {Object} [blog]
  * @property {string} [blog.postsDir]

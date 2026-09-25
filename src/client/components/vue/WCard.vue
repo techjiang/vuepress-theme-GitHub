@@ -1,5 +1,9 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { useRouteLocale } from 'vuepress/client'
+import { resolveHref } from '../../utils/resolveHref.js'
+
+const props = defineProps({
   title: {
     type: String,
     default: '',
@@ -32,15 +36,25 @@ defineProps({
   },
 })
 
-const root = (props) => (props.link ? 'RouterLink' : 'div')
+const routeLocale = useRouteLocale()
+
+/**
+ * A card with a link is a `RouterLink`, without one it is a plain container.
+ *
+ * The link goes through the same resolver the navbar and the sidebar use, so a
+ * card written as `/guide/install.md` — or as `/guide/` on a nested locale —
+ * lands on the route the build actually created instead of a 404.
+ */
+const root = computed(() => (props.link ? 'RouterLink' : 'div'))
+const to = computed(() => resolveHref(props.link, routeLocale.value))
 </script>
 
 <template>
   <component
-    :is="root({ link })"
+    :is="root"
     class="w-card"
     :class="{ 'w-card-horizontal': horizontal, 'w-card-transparent': transparent }"
-    :to="link || undefined"
+    :to="link ? to : undefined"
     :style="color ? { '--w-card-color': color } : undefined"
   >
     <img
