@@ -1,7 +1,7 @@
 <script setup>
 import { computed, getCurrentInstance, inject, onMounted, ref } from 'vue'
 
-const props = defineProps({
+defineProps({
   title: {
     type: String,
     default: '',

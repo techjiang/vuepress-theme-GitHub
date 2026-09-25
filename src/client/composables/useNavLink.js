@@ -1,4 +1,4 @@
-import { useRoute, useSiteData, useRouteLocale } from 'vuepress/client'
+import { useRoute, useSiteData } from 'vuepress/client'
 import { computed } from 'vue'
 import { resolveHref } from '../utils/resolveHref.js'
 
@@ -50,7 +50,6 @@ export const useNavLink = (item) => {
  * Language switcher entries, derived from the site locales.
  */
 export const useLanguageLinks = () => {
-  const routeLocale = useRouteLocale()
   const site = useSiteData()
 
   return computed(() =>

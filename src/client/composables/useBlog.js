@@ -1,4 +1,5 @@
 import { useRoute, useRouteLocale } from 'vuepress/client'
+import { slugifyCore } from '../../node/utils/slugify.js'
 import { computed } from 'vue'
 import { useThemeLocaleData } from './useThemeLocaleData.js'
 
@@ -110,9 +111,15 @@ export const useArchives = () => {
   })
 }
 
-/** Slug used in tag archive URLs. Kept in sync with the Node side. */
-export const slugifyTag = (tag) =>
-  encodeURIComponent(String(tag).trim().toLowerCase().replace(/\s+/gu, '-'))
+/**
+ * Slug used in tag archive URLs.
+ *
+ * Shares its implementation with the Node side (`node/utils/slugify.js`) so the
+ * generated tag folders and the links pointing at them always agree — the slug
+ * is deliberately ASCII only, since VuePress rewrites any other character when
+ * it resolves the page path and the link would 404.
+ */
+export const slugifyTag = slugifyCore
 
 export const formatPostDate = (timestamp, lang) => {
   if (!timestamp) return ''

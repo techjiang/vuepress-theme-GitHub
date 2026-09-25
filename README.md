@@ -173,9 +173,13 @@ omitted the theme falls back to the git creation time of the file.
 ```bash
 npm install          # install dependencies
 npm run build        # build the theme into lib/
+npm run lint         # ESLint over src/ and docs/
+npm test             # unit tests for the pure helpers
 npm run docs:dev     # run the documentation site locally
 npm run docs:build   # build the documentation site
 ```
+
+`npm run lint` and `npm test` also run in CI, before the builds.
 
 ## Development notes
 
@@ -188,6 +192,15 @@ npm run docs:build   # build the documentation site
   table of contents must not ignore that selector when reading titles.
 - Blog pages are generated in the `onInitialized` hook and pushed into
   `app.pages`; `createPage` alone does not register a route.
+- Tag archive slugs are restricted to `[a-z0-9-]` (see `src/node/utils/slugify.js`).
+  VuePress resolves a page path with
+  `encodeURI(path.split('/').map(sanitizeFileName).join('/'))`, so a slug
+  containing `+`, `%` or non-ASCII characters produces a folder that the link
+  pointing at it can never reach. Tags that lose characters get a short hash
+  suffix so two tags cannot collapse onto one archive.
+- `resolveHref` only appends a trailing slash to root-relative routes. Pure
+  anchors (`#faq`), queries (`?q=1`) and relative links must pass through
+  untouched, or the link stops resolving.
 
 See the [documentation site](./docs) for the full guide and the
 [configuration reference](./docs/guide/configuration.md).

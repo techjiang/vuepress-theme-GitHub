@@ -41,6 +41,12 @@ From your posts, the theme creates:
 
 Adding a navbar link to `/blog/` is all that is needed to expose it.
 
+Tag pages live at an ASCII slug derived from the tag: lowercase, spaces become
+`-`, and anything else is dropped. A tag that loses characters gets a short hash
+suffix (`C++` → `c-2ead0510`, `中文标签` → `tag-c42f0ba0`) so two different tags
+never collide. The rule is shared by the Node and client sides, which keeps the
+generated folder and the link pointing at it in agreement.
+
 ## Options
 
 ```js

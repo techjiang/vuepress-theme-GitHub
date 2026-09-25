@@ -3,7 +3,6 @@ import { useSiteData } from 'vuepress/client'
 import { computed } from 'vue'
 import GithubTag from './GithubTag.vue'
 import { formatPostDate } from '../../composables/useBlog.js'
-import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
 const props = defineProps({
   post: {
@@ -21,7 +20,6 @@ const props = defineProps({
 })
 
 const site = useSiteData()
-const themeLocale = useThemeLocaleData()
 
 const date = computed(() => formatPostDate(props.post.date, site.value?.lang))
 const excerpt = computed(() =>

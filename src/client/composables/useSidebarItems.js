@@ -1,5 +1,5 @@
 import { usePageFrontmatter, useRouteLocale, useRoutePath } from 'vuepress/client'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { resolveSidebarItems } from '../utils/resolveSidebarItems.js'
 import { useThemeLocaleData } from './useThemeLocaleData.js'
 

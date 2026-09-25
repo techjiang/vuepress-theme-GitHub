@@ -6,6 +6,10 @@ main:
       stages:
         - name: install
           script: npm install --no-audit --no-fund
+        - name: lint
+          script: npm run lint
+        - name: unit tests
+          script: npm test
         - name: build theme
           script: npm run build
         - name: build docs
@@ -18,6 +22,10 @@ main:
       stages:
         - name: install
           script: npm install --no-audit --no-fund
+        - name: lint
+          script: npm run lint
+        - name: unit tests
+          script: npm test
         - name: build theme
           script: npm run build
         - name: build docs

@@ -18,9 +18,16 @@ export const resolveHref = (link, routeLocale) => {
   const [pathPart, hash = ''] = link.split(/(?=[#?])/u)
   let path = pathPart
 
+  // `#anchor`, `?query` and relative links (`page#anchor`) carry no route to
+  // normalise. Appending a directory slash to an empty or relative path would
+  // produce `#anchor/` / `page/#anchor`, which lands nowhere.
+  if (path && !path.startsWith('/')) {
+    return path + hash
+  }
+
   if (path.endsWith('.md')) {
     path = path.replace(/\.md$/u, '.html')
-  } else if (path.length > 1 && !path.endsWith('/') && !/\.[a-z0-9]+$/iu.test(path)) {
+  } else if (path.startsWith('/') && !path.endsWith('/') && !/\.[a-z0-9]+$/iu.test(path)) {
     path = `${path}/`
   }
 
