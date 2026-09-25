@@ -1,12 +1,22 @@
-@use 'variables' as *;
-
-// Faithful subset of github-markdown-css.
+// Markdown body styled like GitHub's rendered README.
 .github-markdown-body {
-  font-family: $github-font-sans;
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--github-fg-default);
   word-wrap: break-word;
+
+  &::before {
+    display: table;
+    content: '';
+  }
+
+  &::after {
+    display: table;
+    clear: both;
+    content: '';
+  }
 
   > *:first-child {
     margin-top: 0 !important;
@@ -22,9 +32,11 @@
   h4,
   h5,
   h6 {
-    margin: 24px 0 16px;
+    margin-top: 24px;
+    margin-bottom: 16px;
     font-weight: 600;
     line-height: 1.25;
+    scroll-margin-top: calc(var(--github-navbar-height) + 16px);
   }
 
   h1 {
@@ -68,24 +80,10 @@
     margin-bottom: 16px;
   }
 
-  ul,
-  ol {
-    padding-left: 2em;
-  }
-
-  li + li {
-    margin-top: 0.25em;
-  }
-
-  li > p {
-    margin-top: 16px;
-  }
-
   a {
     color: var(--github-accent-fg);
-    text-decoration: none;
 
-    &:hover {
+    &:not(.github-tag):hover {
       text-decoration: underline;
     }
   }
@@ -98,50 +96,84 @@
     height: 0.25em;
     margin: 24px 0;
     padding: 0;
-    border: 0;
     background-color: var(--github-border-default);
+    border: 0;
   }
 
   blockquote {
     padding: 0 1em;
     color: var(--github-fg-muted);
     border-left: 0.25em solid var(--github-border-default);
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
   }
 
-  // Inline code
+  ul,
+  ol {
+    padding-left: 2em;
+  }
+
+  ul ul,
+  ul ol,
+  ol ol,
+  ol ul {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  li + li {
+    margin-top: 0.25em;
+  }
+
+  li > p {
+    margin-top: 16px;
+  }
+
+  li.task-list-item {
+    list-style: none;
+    position: relative;
+  }
+
+  .task-list-item-checkbox {
+    margin: 0 0.2em 0.25em -1.4em;
+    vertical-align: middle;
+  }
+
   code,
   tt {
     padding: 0.2em 0.4em;
     margin: 0;
-    font-family: $github-font-mono;
     font-size: 85%;
+    white-space: break-spaces;
+    background-color: var(--github-neutral-subtle);
     border-radius: 6px;
-    background-color: var(--github-neutral-muted);
+    font-family: var(--github-font-mono);
   }
 
-  // Fenced blocks: reset the inline code styling
   pre {
     padding: 16px;
     overflow: auto;
     font-size: 85%;
     line-height: 1.45;
-    border-radius: 6px;
     background-color: var(--github-canvas-subtle);
-    border: 1px solid var(--github-border-default);
+    border-radius: 6px;
+    overflow-wrap: normal;
 
-    code,
-    tt {
+    code {
       display: inline;
-      max-width: none;
       padding: 0;
       margin: 0;
-      overflow: visible;
       font-size: 100%;
-      line-height: inherit;
-      background: transparent;
+      background-color: transparent;
       border: 0;
       white-space: pre;
-      word-break: normal;
+      overflow-wrap: normal;
     }
   }
 
@@ -149,9 +181,11 @@
     display: block;
     width: max-content;
     max-width: 100%;
+    overflow-x: auto;
     overflow: auto;
     border-spacing: 0;
     border-collapse: collapse;
+    font-size: 14px;
 
     th,
     td {
@@ -161,6 +195,7 @@
 
     tr {
       background-color: var(--github-canvas-default);
+      border-top: 1px solid var(--github-border-muted);
 
       &:nth-child(2n) {
         background-color: var(--github-canvas-subtle);
@@ -169,6 +204,14 @@
 
     th {
       font-weight: 600;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    img {
+      background-color: transparent;
     }
   }
 
@@ -176,19 +219,19 @@
     max-width: 100%;
     box-sizing: content-box;
     background-color: var(--github-canvas-default);
+    border-radius: 6px;
   }
 
   kbd {
     display: inline-block;
     padding: 3px 5px;
-    font-family: $github-font-mono;
+    font-family: var(--github-font-mono);
     font-size: 11px;
     line-height: 10px;
     color: var(--github-fg-default);
     vertical-align: middle;
     background-color: var(--github-canvas-subtle);
-    border: 1px solid var(--github-border-muted);
-    border-bottom-color: var(--github-border-default);
+    border: 1px solid var(--github-border-default);
     border-radius: 6px;
     box-shadow: inset 0 -1px 0 var(--github-border-default);
   }
@@ -200,70 +243,93 @@
     }
 
     &[open] > summary {
-      margin-bottom: 8px;
+      margin-bottom: 16px;
     }
   }
 
-  // VuePress wraps the heading text in the anchor, so the anchor must
-  // inherit the heading color. Only the appended '#' glyph is decorative.
+  // The markdown renderer nests the heading text *inside* the anchor, so the
+  // anchor stays visible and only the `#` marker fades in on hover.
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    position: relative;
+
+    &:hover .header-anchor::before,
+    .header-anchor:focus-visible::before {
+      opacity: 1;
+    }
+  }
+
   .header-anchor {
+    position: relative;
     color: inherit;
     text-decoration: none;
-  }
 
-  .header-anchor::before {
-    content: '#';
-    margin-right: 0.35em;
-    margin-left: -1em;
-    color: transparent;
-  }
-
-  h1:hover .header-anchor::before,
-  h2:hover .header-anchor::before,
-  h3:hover .header-anchor::before,
-  h4:hover .header-anchor::before,
-  h5:hover .header-anchor::before,
-  h6:hover .header-anchor::before {
-    color: var(--github-fg-muted);
-  }
-
-  // Task lists rendered from `- [ ]` / `- [x]`
-  .task-list-item {
-    list-style: none;
-
-    input {
-      margin: 0 0.5em 0.25em -1.6em;
-      vertical-align: middle;
+    &::before {
+      content: '#';
+      position: absolute;
+      left: -0.85em;
+      color: var(--github-fg-muted);
+      opacity: 0;
+      transition: opacity var(--github-transition);
     }
   }
 
-  .contains-task-list {
-    padding-left: 0;
+  // Code blocks get a copy button from @vuepress/plugin-copy-code.
+  div[class*='language-'] {
+    position: relative;
+    margin-bottom: 16px;
+
+    pre {
+      margin: 0;
+    }
+
+    .copy-code-button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 8px;
+      color: var(--github-fg-muted);
+      background-color: var(--github-canvas-default);
+      border: 1px solid var(--github-border-default);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity var(--github-transition), color var(--github-transition);
+    }
+
+    &:hover .copy-code-button {
+      opacity: 1;
+    }
+
+    .copy-code-button:hover {
+      color: var(--github-fg-default);
+    }
+
+    .line-number {
+      color: var(--github-fg-subtle);
+      user-select: none;
+      padding-right: 1em;
+    }
+  }
+
+  .shiki,
+  .shiki span {
+    background-color: var(--github-canvas-subtle) !important;
+    color: var(--shiki-light);
+  }
+
+  html[data-theme='dark'] & .shiki,
+  html[data-theme='dark'] & .shiki span {
+    color: var(--shiki-dark);
   }
 }
 
-// GitHub renders the home page hero centered and borderless.
-.github-markdown-body.is-home {
-  h1 {
-    border-bottom: none;
-    text-align: center;
-  }
-}
-
-// ---------- Code highlighting ----------
-
-// Shiki dual themes emit both palettes and switch on the `data-theme`
-// attribute, so a single build serves both color schemes.
-[data-theme='light'] .vp-code span {
-  color: var(--shiki-light);
-  background-color: var(--shiki-light-bg);
-}
-
-[data-theme='dark'] .vp-code span {
+html[data-theme='dark'] .github-markdown-body .shiki,
+html[data-theme='dark'] .github-markdown-body .shiki span {
   color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
-}
-
-.vp-code {
-  background-color: var(--github-canvas-subtle) !important;
 }

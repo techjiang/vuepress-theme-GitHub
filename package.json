@@ -1,12 +1,13 @@
 {
   "name": "vuepress-theme-github",
   "version": "0.1.0",
-  "description": "A GitHub-style theme for VuePress 2 — docs that look like a GitHub repository.",
+  "description": "A standalone GitHub-style theme for VuePress 2 — docs, blog and components built on GitHub Primer.",
   "keywords": [
     "vuepress",
     "vuepress-theme",
     "theme",
     "github",
+    "blog",
     "documentation"
   ],
   "license": "MIT",
@@ -14,11 +15,12 @@
   "exports": {
     ".": "./lib/node/index.js",
     "./client": "./lib/client/index.js",
+    "./node": "./lib/node/index.js",
     "./components/*": "./lib/client/components/*",
     "./layouts/*": "./lib/client/layouts/*",
+    "./composables/*": "./lib/client/composables/*",
     "./styles/*": "./lib/client/styles/*",
     "./templates/*": "./templates/*",
-    "./lib/*": "./lib/*",
     "./package.json": "./package.json"
   },
   "main": "./lib/node/index.js",
@@ -52,8 +54,11 @@
   },
   "dependencies": {
     "@vuepress/plugin-active-header-links": "2.0.0-rc.135",
+    "@vuepress/plugin-auto-frontmatter": "^2.0.0-rc.135",
     "@vuepress/plugin-back-to-top": "2.0.0-rc.135",
+    "@vuepress/plugin-catalog": "^2.0.0-rc.135",
     "@vuepress/plugin-copy-code": "2.0.0-rc.135",
+    "@vuepress/plugin-feed": "^2.0.0-rc.135",
     "@vuepress/plugin-git": "2.0.0-rc.135",
     "@vuepress/plugin-links-check": "2.0.0-rc.135",
     "@vuepress/plugin-medium-zoom": "2.0.0-rc.135",
@@ -62,6 +67,7 @@
     "@vuepress/plugin-seo": "2.0.0-rc.135",
     "@vuepress/plugin-shiki": "2.0.0-rc.135",
     "@vuepress/plugin-sitemap": "2.0.0-rc.135",
+    "@vuepress/plugin-slimsearch": "^2.0.0-rc.135",
     "@vuepress/plugin-theme-data": "2.0.0-rc.135",
     "@vueuse/core": "^15.0.0",
     "sass": "^1.77.8",

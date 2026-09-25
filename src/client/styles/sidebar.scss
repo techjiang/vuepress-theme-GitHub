@@ -1,0 +1,101 @@
+.github-sidebar {
+  flex: none;
+  width: var(--github-sidebar-width);
+  padding: 24px 16px 48px 0;
+}
+
+.github-sidebar-nav {
+  position: sticky;
+  top: calc(var(--github-navbar-height) + 24px);
+  max-height: calc(100vh - var(--github-navbar-height) - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.github-sidebar-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.github-sidebar-items-nested {
+  padding-left: 14px;
+  border-left: 1px solid var(--github-border-muted);
+  margin-left: 6px;
+}
+
+.github-sidebar-item {
+  margin: 0;
+}
+
+.github-sidebar-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--github-fg-default);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--github-canvas-subtle);
+  }
+}
+
+.github-sidebar-group-link {
+  color: inherit;
+
+  &:hover {
+    text-decoration: none;
+    color: var(--github-accent-fg);
+  }
+}
+
+.github-sidebar-caret {
+  flex: none;
+  color: var(--github-fg-muted);
+  transition: transform var(--github-transition);
+
+  &.open {
+    transform: rotate(90deg);
+  }
+}
+
+.github-sidebar-item-link-anchor {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--github-fg-muted);
+  font-size: 13px;
+  line-height: 1.4;
+
+  &:hover {
+    background-color: var(--github-canvas-subtle);
+    color: var(--github-fg-default);
+    text-decoration: none;
+  }
+}
+
+.github-sidebar-item.active > .github-sidebar-item-link-anchor,
+.github-sidebar-item-link.active > .github-sidebar-item-link-anchor {
+  background-color: var(--github-accent-subtle);
+  color: var(--github-accent-fg);
+  font-weight: 600;
+}
+
+.github-sidebar-item.contains-active > .github-sidebar-group-title {
+  color: var(--github-fg-default);
+}
+
+@media (max-width: 960px) {
+  .github-sidebar {
+    display: none;
+  }
+}

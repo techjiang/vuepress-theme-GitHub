@@ -1,55 +1,34 @@
 import { resolveRepoType } from './resolveRepoType.js'
 
-const EDIT_LINK_PATTERNS = {
-  GitHub: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
-  GitLab: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/-/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
-  Gitee: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
-  Bitbucket: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/src/${docsBranch}/${docsDir}/${filePathRelative}?mode=edit`,
-  CNB: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/-/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
+export const EDIT_LINK_PATTERNS = {
+  github: ':repo/edit/:branch/:path',
+  gitlab: ':repo/-/edit/:branch/:path',
+  gitee: ':repo/edit/:branch/:path',
+  bitbucket: ':repo/src/:branch/:path?mode=edit&spa=0&at=:branch&fileviewer=file-view-default',
+  cnb: ':repo/-/blob/:branch/:path',
 }
 
 /**
- * Resolve the "edit this page" link for a page.
+ * Build the href of the "edit this page" link.
  *
- * @param {object} options
- * @param {string | null} options.repo
- * @param {string | null} [options.editLinkPattern]
- * @param {string} [options.docsBranch]
- * @param {string} [options.docsDir]
- * @param {string | null} options.filePathRelative
- * @returns {{ text: string, link: string } | null}
+ * @param {string} repo
+ * @param {import('vuepress').Page} page
+ * @param {import('../types.js').GithubThemeLocaleOptions} options
+ * @returns {string | null}
  */
-export const resolveEditLink = ({
-  repo,
-  editLinkPattern,
-  docsBranch = 'main',
-  docsDir = '',
-  filePathRelative,
-}) => {
-  if (!filePathRelative) return null
+export const resolveEditLink = ({ repo, docsBranch, docsDir, editLinkPattern }, page) => {
+  if (!repo) return null
 
-  if (editLinkPattern) {
-    return {
-      text: 'Edit this page',
-      link: editLinkPattern
-        .replace(/:repo/g, repo ?? '')
-        .replace(/:branch/g, docsBranch)
-        .replace(/:docsDir/g, docsDir)
-        .replace(/:path/g, filePathRelative),
-    }
-  }
+  const type = resolveRepoType(repo)
+  let pattern = editLinkPattern ?? EDIT_LINK_PATTERNS[type]
+  if (!pattern) return null
 
-  const repoType = resolveRepoType(repo)
-  const pattern = repoType ? EDIT_LINK_PATTERNS[repoType] : null
-  if (!repo || !pattern) return null
+  const filePathRelative = page.filePathRelative
 
-  return {
-    text: 'Edit this page',
-    link: pattern({ repo, docsBranch, docsDir, filePathRelative }),
-  }
+  pattern = pattern
+    .replace(/:repo/u, repo)
+    .replace(/:branch/u, docsBranch)
+    .replace(/:path/u, filePathRelative ? `${docsDir}/${filePathRelative}` : '')
+
+  return pattern
 }

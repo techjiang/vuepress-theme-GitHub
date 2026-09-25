@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ lang }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="VuePress {{ version }}" />
+    <style>
+      :root {
+        --github-canvas-default: #ffffff;
+      }
+      html[data-theme='dark'] {
+        --github-canvas-default: #0d1117;
+      }
+      html,
+      body {
+        background-color: var(--github-canvas-default);
+      }
+    </style>
+    <script>
+      // Resolve the color scheme before first paint to avoid a flash. Must stay
+      // in sync with `setupDarkMode` in src/client/composables/useDarkMode.js.
+      const storageKey = 'github-theme-color-scheme'
+      const stored = localStorage.getItem(storageKey)
+      const systemDark =
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      const isDark = stored === null ? systemDark : stored === 'true'
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
+      document.documentElement.classList.toggle('dark', isDark)
+    </script>
+    <!--vuepress-ssr-head-->
+    <!--vuepress-ssr-styles-->
+    <!--vuepress-ssr-preload-->
+    <!--vuepress-ssr-prefetch-->
+  </head>
+  <body>
+    <div id="app"><!--vuepress-ssr-content--></div>
+    <!--vuepress-ssr-scripts-->
+  </body>
+</html>

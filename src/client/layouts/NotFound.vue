@@ -1,18 +1,15 @@
 <script setup>
-import { useThemeLocaleData } from '../composables/index.js'
-
-const themeLocale = useThemeLocaleData()
+import GithubFooter from '../components/GithubFooter.vue'
+import GithubNavbar from '../components/GithubNavbar.vue'
+import GithubNotFound from '../components/GithubNotFound.vue'
 </script>
 
 <template>
-  <div class="github-theme github-not-found">
-    <div class="github-not-found-code">404</div>
-    <p
-      v-for="(line, index) in themeLocale.notFound"
-      :key="index"
-      class="github-not-found-line"
-    >
-      {{ line }}
-    </p>
+  <div class="github-theme github-theme-not-found">
+    <GithubNavbar />
+    <main class="github-theme-main">
+      <GithubNotFound />
+    </main>
+    <GithubFooter />
   </div>
 </template>

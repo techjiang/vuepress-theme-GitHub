@@ -1,51 +1,36 @@
-import { resolveRepoType } from './resolveRepoType.js'
-
 const EDIT_LINK_PATTERNS = {
-  GitHub: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
-  GitLab: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/-/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
-  Gitee: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
-  Bitbucket: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/src/${docsBranch}/${docsDir}/${filePathRelative}?mode=edit`,
-  CNB: ({ repo, docsBranch, docsDir, filePathRelative }) =>
-    `${repo}/-/edit/${docsBranch}/${docsDir}/${filePathRelative}`,
+  github: ':repo/edit/:branch/:path',
+  gitlab: ':repo/-/edit/:branch/:path',
+  gitee: ':repo/edit/:branch/:path',
+  bitbucket: ':repo/src/:branch/:path?mode=edit&spa=0&at=:branch&fileviewer=file-view-default',
+  cnb: ':repo/-/blob/:branch/:path',
+}
+
+const resolveRepoType = (repo) => {
+  if (typeof repo !== 'string') return null
+
+  if (/^https?:\/\/cnb\.(cool|dev)\//u.test(repo)) return 'cnb'
+  if (/^https?:\/\/github\.com\//u.test(repo)) return 'github'
+  if (/^https?:\/\/gitlab\.(com|[\w-]+)\//u.test(repo)) return 'gitlab'
+  if (/^https?:\/\/gitee\.com\//u.test(repo)) return 'gitee'
+  if (/^https?:\/\/bitbucket\.org\//u.test(repo)) return 'bitbucket'
+
+  return null
 }
 
 /**
- * Resolve the "edit this page" link. Returns `null` when the link cannot be
- * built, so callers can simply skip rendering it.
- *
- * @param {object} options
- * @returns {{ text: string, link: string } | null}
+ * Build the href of the "edit this page" link.
  */
-export const resolveEditLink = ({
-  repo,
-  editLinkPattern,
-  docsBranch = 'main',
-  docsDir = '',
-  filePathRelative,
-}) => {
-  if (!filePathRelative) return null
+export const resolveEditLink = ({ repo, docsBranch, docsDir, editLinkPattern }, page) => {
+  if (!repo) return null
 
-  if (editLinkPattern) {
-    return {
-      text: 'Edit this page',
-      link: editLinkPattern
-        .replace(/:repo/g, repo ?? '')
-        .replace(/:branch/g, docsBranch)
-        .replace(/:docsDir/g, docsDir)
-        .replace(/:path/g, filePathRelative),
-    }
-  }
+  const pattern = editLinkPattern ?? EDIT_LINK_PATTERNS[resolveRepoType(repo)]
+  if (!pattern) return null
 
-  const repoType = resolveRepoType(repo)
-  const pattern = repoType ? EDIT_LINK_PATTERNS[repoType] : null
-  if (!repo || !pattern) return null
+  const filePathRelative = page.filePathRelative
 
-  return {
-    text: 'Edit this page',
-    link: pattern({ repo, docsBranch, docsDir, filePathRelative }),
-  }
+  return pattern
+    .replace(/:repo/u, repo)
+    .replace(/:branch/u, docsBranch)
+    .replace(/:path/u, filePathRelative ? `${docsDir}/${filePathRelative}` : '')
 }

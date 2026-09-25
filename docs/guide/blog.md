@@ -1,0 +1,109 @@
+# Blog
+
+The blog needs no page files. Everything is generated from the posts themselves.
+
+## Posts
+
+Put markdown files under `posts/`. The directory name is configurable.
+
+```yaml
+---
+title: Hello, VuePress
+date: 2026-01-12
+tags:
+  - vuepress
+  - release
+excerpt: Why this theme exists.
+---
+```
+
+`date` is optional: when omitted the theme falls back to the git creation time of
+the file, so a post is never missing from the archive.
+
+| Frontmatter | Type | Description |
+| --- | --- | --- |
+| `title` | `string` | Post title |
+| `date` | `string \| Date` | Publication date, used for sorting |
+| `tags` | `string \| string[]` | Tags, each one gets its own page |
+| `excerpt` | `string` | Summary shown in the listing |
+| `sticky` | `boolean \| number` | Pin the post, a number sets the order |
+| `blog` | `false` | Exclude the file from the blog |
+
+## Generated pages
+
+From your posts, the theme creates:
+
+- the listing at `blog.postsPath`, plus `/page/2/`, `/page/3/` … when pagination
+  is on
+- one page per tag under `blog.tagsPath`
+- the tag index at `blog.tagsPath`
+- the archives at `blog.archivesPath`, grouped by year and month
+
+Adding a navbar link to `/blog/` is all that is needed to expose it.
+
+## Options
+
+```js
+theme: githubTheme({
+  blog: {
+    postsDir: 'posts',
+    postsPath: '/blog/',
+    tagsPath: '/blog/tags/',
+    archivesPath: '/blog/archives/',
+    perPage: 4,
+    pagination: true,
+    title: 'Blog',
+    intro: 'Notes on building this theme.',
+  },
+})
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `postsDir` | `posts` | Directory the posts are read from |
+| `postsPath` | `/blog/` | Route of the generated listing |
+| `tagsPath` | `/blog/tags/` | Route of the tag pages |
+| `archivesPath` | `/blog/archives/` | Route of the archives |
+| `perPage` | `12` | Posts per listing page |
+| `pagination` | `true` | Split the listing into pages |
+| `title` | `Blog` | Heading of the listing |
+| `intro` | `''` | Paragraph under the heading |
+
+Disable the whole blog with `blog: false`.
+
+## Views
+
+The theme registers a single layout and picks the blog view from the frontmatter,
+so every generated page keeps the same shell — navbar, footer, sidebar.
+
+| `blogView` | Renders |
+| --- | --- |
+| `blog` | The paginated post listing |
+| `tag` | Posts carrying the tag in the route |
+| `tags` | All tags with counts |
+| `archives` | Posts grouped by year and month |
+
+Set it on any page of your own to reuse one of the views:
+
+```yaml
+---
+blogView: archives
+---
+```
+
+## Components
+
+`GithubPostList` and `GithubPostItem` are exported by the theme, so a custom page
+can render a listing of its own:
+
+```vue
+<script setup>
+import { GithubPostList, usePosts } from 'vuepress-theme-github/client'
+
+const posts = usePosts()
+</script>
+
+<template>
+  <GithubPostList :posts="posts.slice(0, 5)" />
+</template>
+```

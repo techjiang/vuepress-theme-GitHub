@@ -2,17 +2,51 @@
 
 A GitHub-style theme for VuePress 2. Documentation that looks like a GitHub
 repository: a repository header, a file tree, a readme body, and a page table of
-contents.
+contents — plus a blog, a frontmatter-driven home page and a small component
+library.
+
+## Architecture
+
+The theme is **standalone**. It does not extend `@vuepress/theme-default`, and
+it does not depend on `sass-palette`; every layout is owned by this package. The
+only required dependencies are `vuepress`, `@vuepress/bundler-vite` and `sass`.
+
+That choice buys three things:
+
+- no `sass-palette` deprecation warnings leaking in from the default theme
+- no API drift when the default theme moves between release candidates
+- one place to change when GitHub's design tokens move
+
+```
+src/
+├── node/
+│   ├── githubTheme.js            theme entry: hooks, plugins, page generation
+│   └── utils/                    locale defaults, blog page generation, edit links
+└── client/
+    ├── layouts/                  Layout, NotFound
+    ├── components/               navbar, sidebar, toc, blog, home, content components
+    ├── composables/              theme data, sidebar, headers, blog data, dark mode
+    ├── utils/                    link / sidebar / page-nav resolution
+    └── styles/                   GitHub Primer tokens and the SCSS for every block
+```
 
 ## Features
 
-- Sticky repository header with logo, navbar links, repo button, and a color mode toggle
-- Readme typography modelled on `github-markdown-css` (headings, tables, task lists, `kbd`)
-- Collapsible file tree sidebar with indent guides, and previous/next navigation
-- Table of contents that follows the rendered headings
-- Light and dark color schemes from GitHub Primer, following the system preference
-- Edit links for GitHub, GitLab, Gitee, Bitbucket, and CNB repositories
-- Last updated time and contributor avatars via `@vuepress/plugin-git`
+- **Repository chrome** — sticky header with logo, navbar links (one dropdown
+  level), repo button and a color mode toggle
+- **Docs** — multi-level collapsible sidebar, right hand table of contents,
+  previous/next navigation, local full-text search
+- **Blog** — posts collected from `/posts/`, sorted by date, with tag pages, a
+  tag index, archives and pagination, all generated at build time
+- **Home** — hero, actions and a feature grid, driven purely by frontmatter
+- **Components** — `WCard`, `WCardList`, `WSteps`, `WStep`, `Badge`, `WNote`,
+  `WDetails`, `WMark`, `WRepoCard`, `FriendLinks`, registered globally
+- **Readme typography** — headings with underline rules, striped tables, task
+  lists, `kbd`, `details`, and code blocks with a copy button
+- **Page footer** — edit link for GitHub, GitLab, Gitee, Bitbucket and CNB, plus
+  last-updated time and contributor avatars
+- **Light and dark** — GitHub Primer palettes, following the system preference
+  with a persisted manual override
 
 ## Install
 
@@ -37,12 +71,16 @@ export default defineUserConfig({
     repo: 'https://github.com/you/your-repo',
     docsDir: 'docs',
     docsBranch: 'main',
-    navbar: [{ text: 'Guide', link: '/guide/' }],
+    navbar: [
+      { text: 'Guide', link: '/guide/' },
+      { text: 'Blog', link: '/blog/' },
+    ],
     sidebar: {
       '/guide/': [
-        { text: 'Guide', children: ['/guide/README.md', '/guide/setup.md'] },
+        { text: 'Introduction', children: ['/guide/README.md', '/guide/setup.md'] },
       ],
     },
+    blog: { perPage: 10 },
   }),
 })
 ```
@@ -51,26 +89,84 @@ export default defineUserConfig({
 
 Options can be set at the top level and overridden per locale.
 
+### Site
+
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `repo` | `string` | `null` | Repository URL, used by the repo button and edit link |
-| `navbar` | `array` | `[]` | Navbar links |
-| `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
-| `sidebarDepth` | `number` | `2` | Heading depth used by the sidebar and table of contents |
-| `logo` | `string` | `null` | Logo shown next to the title |
-| `editLink` | `boolean` | `true` | Show the edit link in the page footer |
-| `editLinkText` | `string` | `Edit this page` | Label of the edit link |
-| `editLinkPattern` | `string` | `null` | Custom href pattern for the edit link |
-| `lastUpdated` | `boolean` | `true` | Show the last updated date |
-| `contributors` | `boolean` | `true` | Show contributor avatars |
+| `hostname` | `string` | `null` | Site origin; enables SEO, sitemap and the feed |
+| `logo` | `string` | `null` | Logo shown in the navbar |
+| `logoDark` | `string` | `null` | Logo used in dark mode |
+| `repo` | `string` | `null` | Repository URL for the repo button and edit link |
 | `docsDir` | `string` | `docs` | Docs directory inside the repository |
 | `docsBranch` | `string` | `main` | Branch the docs live on |
-| `notFound` | `string[]` | built in | Lines shown on the 404 page |
-| `hostname` | `string` | `null` | Site hostname, enables SEO and sitemap |
-| `themePlugins` | `object` | `{}` | Enable or configure the bundled plugins |
+| `footer` | `object` | `null` | `{ message, copyright }` for the site footer |
+| `search` | `boolean \| object` | `true` | Local search index |
 
-See the [documentation site](./docs) for the full guide and the
-[configuration reference](./docs/guide/configuration.md).
+### Layout
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `navbar` | `array` | `[]` | Navbar links, one level of `children` |
+| `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
+| `sidebarExtra` | `array` | `[]` | Items appended after the resolved sidebar |
+| `sidebarDepth` | `number` | `2` | Heading depth shown in the sidebar |
+| `notFound` | `string[]` | built in | Lines shown on the 404 page |
+| `backToTop` | `boolean` | `true` | Show the back-to-top button |
+| `toggleColorMode` | `boolean` | `true` | Show the color mode toggle |
+
+### Page footer
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `editLink` | `boolean` | `true` | Show the edit link |
+| `editLinkText` | `string` | `Edit this page` | Label of the edit link |
+| `editLinkPattern` | `string` | `null` | Custom href pattern |
+| `lastUpdated` | `boolean` | `true` | Show the last updated time |
+| `contributors` | `boolean` | `true` | Show contributor avatars |
+
+### Blog
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `blog` | `object \| false` | see below | Blog options, `false` to disable |
+| `blog.postsDir` | `string` | `posts` | Directory posts are read from |
+| `blog.postsPath` | `string` | `/blog/` | Route of the generated listing |
+| `blog.tagsPath` | `string` | `/blog/tags/` | Route of the tag pages |
+| `blog.archivesPath` | `string` | `/blog/archives/` | Route of the archives |
+| `blog.perPage` | `number` | `12` | Posts per listing page |
+| `blog.pagination` | `boolean` | `true` | Split the listing into pages |
+
+### Plugins
+
+`themePlugins` switches bundled behaviour on and off, or passes options through.
+
+```js
+themePlugins: {
+  shiki: { themes: { light: 'github-light', dark: 'github-dark' } },
+  mediumZoom: false,
+}
+```
+
+Keys: `activeHeaderLinks`, `autoFrontmatter`, `backToTop`, `catalog`,
+`copyCode`, `feed`, `git`, `linksCheck`, `mediumZoom`, `nprogress`, `prismjs`,
+`seo`, `shiki`, `sitemap`.
+
+## Frontmatter
+
+```yaml
+---
+title: Custom title
+home: true          # renders the home layout
+blogView: archives  # renders a blog view inside the normal shell
+sidebar: false
+toc: false
+pageNav: false
+meta: false
+---
+```
+
+Blog posts use `title`, `date`, `tags`, `excerpt` and `sticky`. When `date` is
+omitted the theme falls back to the git creation time of the file.
 
 ## Commands
 
@@ -88,9 +184,13 @@ npm run docs:build   # build the documentation site
   plain ESM and `.vue` files that VuePress compiles at site build time.
 - `docs/` is a working VuePress site that consumes the theme from `lib/`, so run
   `npm run build` before `npm run docs:dev`.
-- The content wrapper carries the `vp-content` attribute on purpose:
-  `useHeaders` from `@vuepress/helper` scans `[vp-content] h1 ... h6` to build
-  the table of contents.
+- The markdown renderer nests heading text *inside* `.header-anchor`, so the
+  table of contents must not ignore that selector when reading titles.
+- Blog pages are generated in the `onInitialized` hook and pushed into
+  `app.pages`; `createPage` alone does not register a route.
+
+See the [documentation site](./docs) for the full guide and the
+[configuration reference](./docs/guide/configuration.md).
 
 ## License
 

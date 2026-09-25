@@ -4,7 +4,7 @@ import { ref } from 'vue'
  * Gate route scrolling until the page transition finishes, so the browser does
  * not scroll to an anchor on a page that is still animating out.
  */
-export const useScrollPromise = () => {
+const createScrollPromise = () => {
   const scrollPromise = ref(null)
 
   const resolveScrollPromise = () => {
@@ -20,4 +20,4 @@ export const useScrollPromise = () => {
   return { wait, resolveScrollPromise }
 }
 
-export const scrollPromise = useScrollPromise()
+export const scrollPromise = createScrollPromise()

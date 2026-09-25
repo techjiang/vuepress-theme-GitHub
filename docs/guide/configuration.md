@@ -1,60 +1,149 @@
 # Configuration
 
-Every option is accepted at the top level and per locale.
+All options can be set at the top level and overridden per locale.
 
-## Options
+## Site options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `repo` | `string` | `null` | Repository URL, used by the repo button and edit link |
-| `navbar` | `array` | `[]` | Navbar links |
-| `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
-| `sidebarDepth` | `number` | `2` | Heading depth shown in the sidebar and table of contents |
-| `logo` | `string` | `null` | Logo shown next to the title |
-| `editLink` | `boolean` | `true` | Show the edit link in the page footer |
-| `editLinkPattern` | `string` | `null` | Custom href pattern for the edit link |
-| `lastUpdated` | `boolean` | `true` | Show the last updated date |
-| `contributors` | `boolean` | `true` | Show contributor avatars |
-| `docsDir` | `string` | `docs` | Docs directory inside the repository |
+| `hostname` | `string` | `null` | Site origin. Enables SEO, sitemap and the RSS feed |
+| `logo` | `string` | `null` | Logo in the navbar |
+| `logoDark` | `string` | `null` | Logo used in dark mode |
+| `repo` | `string` | `null` | Repository URL for the repo button and the edit link |
+| `docsDir` | `string` | `docs` | Directory of the docs inside the repository |
 | `docsBranch` | `string` | `main` | Branch the docs live on |
+| `locales` | `object` | `{}` | Per-locale overrides |
+| `themePlugins` | `object` | `{}` | Enable or configure the bundled plugins |
+
+## Layout options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `navbar` | `array` | `[]` | Navbar links, supports one level of `children` |
+| `sidebar` | `array \| object` | `false` | Sidebar items, or a map keyed by path prefix |
+| `sidebarExtra` | `array` | `[]` | Items appended after the resolved sidebar |
+| `sidebarDepth` | `number` | `2` | Heading depth shown in the sidebar |
 | `notFound` | `string[]` | built in | Lines shown on the 404 page |
+| `backToTop` | `boolean` | `true` | Show the back-to-top button |
+| `toggleColorMode` | `boolean` | `true` | Show the color mode toggle |
+| `footer` | `object` | `null` | `{ message, copyright }` rendered in the site footer |
+| `search` | `boolean \| object` | `true` | Local search, see [Search](/guide/search.md) |
 
-## Custom edit links
+## Page footer options
 
-When the repository host is not recognised, pass `editLinkPattern`:
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `editLink` | `boolean` | `true` | Show the edit link |
+| `editLinkText` | `string` | `Edit this page` | Label of the edit link |
+| `editLinkPattern` | `string` | `null` | Custom href pattern |
+| `lastUpdated` | `boolean` | `true` | Show the last updated time |
+| `contributors` | `boolean` | `true` | Show contributor avatars |
+
+## Navbar
+
+An item is either a link or a group. A group opens a dropdown.
 
 ```js
-githubTheme({
-  repo: 'https://git.example.com/team/project',
-  editLinkPattern: ':repo/-/edit/:branch/:path',
-})
+navbar: [
+  { text: 'Guide', link: '/guide/' },
+  {
+    text: 'Components',
+    children: [
+      { text: 'Overview', link: '/components/' },
+      { text: 'Containers', link: '/components/containers.md' },
+    ],
+  },
+]
 ```
 
-Placeholders: `:repo`, `:branch`, `:docsDir`, `:path`.
+## Sidebar
 
-## Locale options
-
-Options can be set per locale, and the root locale falls back to the top level:
+An array applies everywhere. An object maps a path prefix to its own array; the
+longest matching prefix wins.
 
 ```js
-githubTheme({
+sidebar: {
+  '/guide/': [
+    { text: 'Introduction', children: ['/guide/README.md', '/guide/getting-started.md'] },
+    { text: 'Reference', children: ['/guide/configuration.md'] },
+  ],
+}
+```
+
+Sidebar items may be plain strings, or objects with `text`, `link` and
+`children`. Groups are collapsible, and the group containing the current page
+opens automatically.
+
+## Frontmatter
+
+Every option above can be overridden per page.
+
+```yaml
+---
+title: Custom title
+sidebar: false
+toc: false
+pageNav: false
+meta: false
+editLink: false
+lastUpdated: false
+---
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `home` | `false` | Render the home layout |
+| `blogView` | `page` | Blog view: one of `blog`, `tag`, `tags`, `archives` |
+| `sidebar` | theme value | Sidebar config for this page, `false` to hide it |
+| `toc` | `true` | Show the table of contents |
+| `pageNav` | `true` | Show previous / next |
+| `meta` | `true` | Show the page footer |
+| `title` | from markdown | Page title |
+| `description` | `null` | Subtitle under the page title |
+
+## Plugins
+
+`themePlugins` switches bundled behaviour on and off, or passes options through.
+Set a key to `false` to disable it.
+
+| Key | Default | Plugin |
+| --- | --- | --- |
+| `activeHeaderLinks` | enabled | `@vuepress/plugin-active-header-links` |
+| `autoFrontmatter` | enabled | `@vuepress/plugin-auto-frontmatter` |
+| `backToTop` | enabled | `@vuepress/plugin-back-to-top` |
+| `catalog` | enabled | `@vuepress/plugin-catalog`, posts dir excluded |
+| `copyCode` | enabled | `@vuepress/plugin-copy-code` |
+| `feed` | with hostname | `@vuepress/plugin-feed` |
+| `git` | enabled | `@vuepress/plugin-git` |
+| `linksCheck` | enabled | `@vuepress/plugin-links-check` |
+| `mediumZoom` | enabled | `@vuepress/plugin-medium-zoom` |
+| `nprogress` | enabled | `@vuepress/plugin-nprogress` |
+| `prismjs` | enabled | `@vuepress/plugin-prismjs` |
+| `seo` | with hostname | `@vuepress/plugin-seo` |
+| `shiki` | enabled | `@vuepress/plugin-shiki` |
+| `sitemap` | with hostname | `@vuepress/plugin-sitemap` |
+
+```js
+themePlugins: {
+  shiki: { themes: { light: 'github-light', dark: 'github-dark' } },
+  mediumZoom: false,
+}
+```
+
+## Locales
+
+```js
+theme: githubTheme({
+  navbar: [{ text: 'Guide', link: '/guide/' }],
   locales: {
-    '/': { navbar: [{ text: 'Guide', link: '/guide/' }] },
-    '/zh/': { navbar: [{ text: '指南', link: '/zh/guide/' }] },
+    '/zh/': {
+      selectLanguageText: '选择语言',
+      navbar: [{ text: '指南', link: '/zh/guide/' }],
+      sidebar: { '/zh/guide/': ['/zh/guide/README.md'] },
+    },
   },
 })
 ```
 
-## Disabling plugins
-
-Individual bundled plugins can be turned off:
-
-```js
-githubTheme({
-  themePlugins: {
-    prismjs: false, // use shiki instead
-    mediumZoom: false,
-    seo: false,
-  },
-})
-```
+Site level `locales` (title, description, lang) stay in the VuePress config; the
+theme only reads the theme options.

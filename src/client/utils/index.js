@@ -1,3 +1,5 @@
-export * from './isActiveSidebarItem.js'
-export * from './resolveEditLink.js'
+export * from './resolveHref.js'
+export * from './resolvePageNav.js'
 export * from './resolveRepoType.js'
+export * from './resolveSidebarItems.js'
+export * from './resolveEditLink.js'

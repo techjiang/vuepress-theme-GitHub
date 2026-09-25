@@ -11,7 +11,10 @@ defineProps({
 
 <template>
   <aside class="github-sidebar">
-    <nav class="github-sidebar-nav" aria-label="Sidebar navigation">
+    <nav
+      class="github-sidebar-nav"
+      aria-label="Sidebar navigation"
+    >
       <GithubSidebarItems :items="items" />
     </nav>
   </aside>

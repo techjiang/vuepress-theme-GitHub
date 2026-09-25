@@ -1,0 +1,15 @@
+@media print {
+  .github-navbar,
+  .github-sidebar,
+  .github-toc,
+  .github-page-nav,
+  .github-back-to-top,
+  .slimsearch-button {
+    display: none !important;
+  }
+
+  .github-theme-container {
+    display: block;
+    max-width: none;
+  }
+}

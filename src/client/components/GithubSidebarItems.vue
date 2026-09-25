@@ -11,6 +11,10 @@ defineProps({
 
 <template>
   <ul class="github-sidebar-items">
-    <GithubSidebarItem v-for="(item, index) in items" :key="index" :item="item" />
+    <GithubSidebarItem
+      v-for="(item, index) in items"
+      :key="item.text ?? item.link ?? index"
+      :item="item"
+    />
   </ul>
 </template>

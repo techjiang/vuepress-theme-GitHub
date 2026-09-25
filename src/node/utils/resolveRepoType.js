@@ -1,15 +1,17 @@
 /**
- * Resolve the repository host from a repo URL.
+ * Resolve the type of a git repository from its URL.
  *
  * @param {string | null} repo
- * @returns {'GitHub' | 'GitLab' | 'Gitee' | 'Bitbucket' | 'CNB' | null}
+ * @returns {'github' | 'gitlab' | 'gitee' | 'bitbucket' | 'cnb' | null}
  */
 export const resolveRepoType = (repo) => {
-  if (!repo) return null
-  if (/^(?:https?:\/\/)?(?:www\.)?github\.com\//.test(repo)) return 'GitHub'
-  if (/^(?:https?:\/\/)?(?:www\.)?gitlab\.com\//.test(repo)) return 'GitLab'
-  if (/^(?:https?:\/\/)?(?:www\.)?gitee\.com\//.test(repo)) return 'Gitee'
-  if (/^(?:https?:\/\/)?(?:www\.)?bitbucket\.org\//.test(repo)) return 'Bitbucket'
-  if (/^(?:https?:\/\/)?(?:[^/]*\.)?cnb\.cool\//.test(repo)) return 'CNB'
+  if (typeof repo !== 'string') return null
+
+  if (/^https?:\/\/cnb\.(cool|dev)\//u.test(repo)) return 'cnb'
+  if (/^https?:\/\/github\.com\//u.test(repo)) return 'github'
+  if (/^https?:\/\/gitlab\.(com|[\w-]+)\//u.test(repo)) return 'gitlab'
+  if (/^https?:\/\/gitee\.com\//u.test(repo)) return 'gitee'
+  if (/^https?:\/\/bitbucket\.org\//u.test(repo)) return 'bitbucket'
+
   return null
 }
