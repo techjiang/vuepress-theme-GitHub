@@ -31,7 +31,7 @@ hero:
   name: 我的项目
   text: 只做好一件事
   tagline: 并且在一个像仓库一样的文档站里告诉你怎么做。
-  image: /images/logo.svg
+  image: /images/logo.png
   actions:
     - text: 开始使用
       link: /guide/getting-started.md

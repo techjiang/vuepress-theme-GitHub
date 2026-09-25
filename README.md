@@ -1,4 +1,11 @@
-# vuepress-theme-GitHub
+<div align="center">
+  <img src="./docs/.vuepress/public/images/logo-favicon.png" alt="vuepress-theme-GitHub logo" width="96" height="96" />
+  <h1>vuepress-theme-GitHub</h1>
+  <p>
+    <a href="https://www.npmjs.com/package/vuepress-theme-github"><img src="https://img.shields.io/badge/npm-vuepress--theme--github-cb3837" alt="npm" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
+  </p>
+</div>
 
 一个仿 GitHub 风格的 VuePress 2 主题。文档站看起来就像一个 GitHub 仓库：仓库式头部、
 文件树侧边栏、Readme 正文、右侧页内目录 —— 另外还内置博客、frontmatter 驱动的首页

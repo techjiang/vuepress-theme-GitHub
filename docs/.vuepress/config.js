@@ -7,13 +7,16 @@ export default defineUserConfig({
   title: 'vuepress-theme-GitHub',
   description: '一个仿 GitHub 风格的 VuePress 2 主题',
   bundler: viteBundler(),
-  head: [['meta', { name: 'theme-color', content: '#0969da' }]],
+  head: [
+    ['meta', { name: 'theme-color', content: '#0969da' }],
+    ['link', { rel: 'icon', type: 'image/png', href: '/images/logo-favicon.png' }],
+  ],
   theme: githubTheme({
     hostname: 'https://example.com',
     repo: 'https://github.com/example/vuepress-theme-github',
     docsDir: 'docs',
     docsBranch: 'main',
-    logo: '/images/logo.svg',
+    logo: '/images/logo.png',
 
     themePlugins: {
       prismjs: false,

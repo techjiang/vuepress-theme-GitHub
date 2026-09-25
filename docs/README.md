@@ -4,7 +4,7 @@ hero:
   name: vuepress-theme-GitHub
   text: 看起来像一个仓库的文档站
   tagline: 一个完全独立实现的 VuePress 2 主题，整站由 GitHub Primer token 构建。
-  image: /images/logo.svg
+  image: /images/logo.png
   actions:
     - text: 快速开始
       link: /guide/getting-started.md
