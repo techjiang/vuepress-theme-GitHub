@@ -1,10 +1,42 @@
 import { getDirname, path } from 'vuepress/utils'
+import { collidesWith, resolvePostsDir } from './utils/collectPosts.js'
 import { createBlogPages } from './utils/createBlogPages.js'
 import { defineBlogData } from './utils/defineBlogData.js'
 import { assignDefaultLocaleOptions } from './utils/resolveLocaleOptions.js'
 import { resolveThemePlugins } from './utils/resolveThemePlugins.js'
 
 const __dirname = getDirname(import.meta.url)
+
+/**
+ * Report two locales that were pointed at the same posts folder.
+ *
+ * The theme cannot tell a deliberate shared folder from a typo, and both are
+ * plausible, so this is a warning rather than an error. It is worth surfacing
+ * because the symptom is confusing: the two listings show each other's posts
+ * and every tag gets an archive in a language it does not belong to.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ */
+const warnAboutCollidingPostsDirs = (localeOptions) => {
+  const folders = Object.entries(localeOptions.locales ?? {})
+    .filter(([, options]) => options.blog && options.blog !== false)
+    .map(([localePath, options]) => [
+      localePath,
+      resolvePostsDir(options.blog.postsDir ?? 'posts', localePath),
+    ])
+
+  for (let i = 0; i < folders.length; i += 1) {
+    for (let j = i + 1; j < folders.length; j += 1) {
+      if (!collidesWith(folders[i][1], folders[j][1])) continue
+
+      console.warn(
+        `[vuepress-theme-github] locales "${folders[i][0]}" and "${folders[j][0]}" both read posts from "${folders[i][1]}". ` +
+          'Their listings and tag archives will contain each other\'s posts. ' +
+          'Point `blog.postsDir` at a different folder, or drop the option for one of them.',
+      )
+    }
+  }
+}
 
 /**
  * The GitHub-style VuePress theme.
@@ -33,6 +65,8 @@ export const githubTheme = (options = {}) => {
     },
 
     onInitialized: async (app) => {
+      warnAboutCollidingPostsDirs(localeOptions)
+
       // Every locale with a blog enabled generates its own listing, tag pages
       // and archives; the root locale is the one that also defines the client
       // payload, because that payload is shared by all locales.

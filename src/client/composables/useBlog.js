@@ -1,6 +1,6 @@
 import { useRoute, useRouteLocale } from 'vuepress/client'
 import { slugifyCore } from '../../node/utils/slugify.js'
-import { localeOf } from '../utils/localeOf.js'
+import { localeOf, resolveTagPath } from '../utils/localeOf.js'
 import { computed } from 'vue'
 import { useThemeLocaleData } from './useThemeLocaleData.js'
 
@@ -28,6 +28,7 @@ export const useBlogData = () => {
 export const useBlogPaths = () => {
   const themeLocale = useThemeLocaleData()
   const blogData = useBlogData()
+  const localePath = useRouteLocale()
 
   return computed(() => {
     const blog = themeLocale.value.blog ?? {}
@@ -36,8 +37,22 @@ export const useBlogPaths = () => {
       postsPath: withSlash(blog.postsPath, blogData.value.postsPath),
       tagsPath: withSlash(blog.tagsPath, blogData.value.tagsPath),
       archivesPath: withSlash(blog.archivesPath, blogData.value.archivesPath),
+      localePath: localePath.value || '/',
     }
   })
+}
+
+/**
+ * Route of a post's tag archive, in the locale the post is listed in.
+ *
+ * A post rendered inside `/zh/` must link to the Chinese archive; building the
+ * link from the root options sends the reader to a page that lists a different
+ * language's posts — or to no page at all when the tag only exists here.
+ */
+export const useTagPath = () => {
+  const paths = useBlogPaths()
+
+  return (tag) => resolveTagPath(paths.value.tagsPath, slugifyTag(tag), paths.value.localePath)
 }
 
 const withSlash = (value, fallback) => `${String(value ?? fallback).replace(/\/$/u, '')}/`

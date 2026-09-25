@@ -29,6 +29,7 @@ All options can be set at the top level and overridden per locale.
 | `footer` | `object` | `null` | `{ message, copyright }` rendered in the site footer |
 | `search` | `boolean \| object` | `true` | Local search, see [Search](/guide/search.md) |
 | `blog` | `object \| false` | see [Blog](/guide/blog.md) | Blog options, `false` to disable |
+| `numbered` | `boolean` | `true` | Number nested headings in the table of contents |
 
 ## Localization options
 
@@ -39,7 +40,8 @@ See [Locales](/guide/i18n.md) for the full list. The short version:
 | `selectLanguageText` | `string` | `Languages` | Label of the language dropdown |
 | `tocTitle` | `string` | `On this page` | Heading above the table of contents |
 | `skipToContent` | `string` | `Skip to content` | Label of the skip link |
-| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle |
+| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle and the mobile drawer |
+| `sidebarLabel` | `string` | site title + `navigation` | Accessible name of the sidebar landmark |
 | `backToTop` | `string` | `Back to top` | Back-to-top button label |
 | `blog.*` | `object` | see [Blog](/guide/blog.md) | Blog headings and labels |
 
@@ -52,6 +54,21 @@ See [Locales](/guide/i18n.md) for the full list. The short version:
 | `editLinkPattern` | `string` | `null` | Custom href pattern |
 | `lastUpdated` | `boolean` | `true` | Show the last updated time |
 | `contributors` | `boolean` | `true` | Show contributor avatars |
+
+## Table of contents
+
+The table on the right is generated from the headings the page actually
+rendered, so it can never list a section that was not generated.
+
+- `sidebarDepth` decides how deep it goes (`2`–`6`). It always starts at `h2`,
+  because `h1` is the page title.
+- Deeper headings are nested into a tree and stay in the DOM even while
+  collapsed, so every entry keeps its anchor.
+- `numbered: true` (the default) prefixes nested headings with their outline
+  number, GitHub style: `1.1`, `1.2`, `2.1`. A heading that already starts with a
+  number is left alone, as is the first heading of a page — the same shape
+  GitHub produces.
+- `toc: false` in a page's frontmatter hides the table for that page.
 
 ## Navbar
 

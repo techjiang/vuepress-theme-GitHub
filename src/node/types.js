@@ -11,6 +11,12 @@
  * @property {string} search
  * @property {string} searchPlaceholder
  * @property {string} searchEmpty
+ * @property {string} toggleSidebar
+ * @property {string} sidebarLabel
+ * @property {string} tocTitle
+ * @property {string} pageNavPrev
+ * @property {string} pageNavNext
+ * @property {string} skipToContent
  */
 
 /**
@@ -46,6 +52,9 @@
  * @property {Object} [footer]
  * @property {Object} [locales]
  * @property {boolean} [search]
+ * @property {string} [sidebarLabel] accessible name of the sidebar landmark
+ * @property {Object} [blog]
+ * @property {string} [blog.readingTime] `:minutes min read`
  */
 
 /**

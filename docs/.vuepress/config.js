@@ -44,6 +44,7 @@ export default defineUserConfig({
         {
           text: 'Reference',
           children: [
+            '/guide/usage.md',
             '/guide/configuration.md',
             '/guide/blog.md',
             '/guide/search.md',
@@ -53,7 +54,7 @@ export default defineUserConfig({
         },
         {
           text: 'Contributing',
-          children: ['/guide/testing.md'],
+          children: ['/guide/development.md', '/guide/testing.md'],
         },
       ],
       '/components/': [

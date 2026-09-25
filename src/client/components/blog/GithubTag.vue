@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { slugifyTag, useBlogPaths } from '../../composables/useBlog.js'
+import { useTagPath } from '../../composables/useBlog.js'
 
 const props = defineProps({
   tag: {
@@ -13,9 +13,9 @@ const props = defineProps({
   },
 })
 
-const paths = useBlogPaths()
+const tagPath = useTagPath()
 
-const to = computed(() => `${paths.value.tagsPath.replace(/\/$/u, '')}/${slugifyTag(props.tag)}/`)
+const to = computed(() => tagPath(props.tag))
 </script>
 
 <template>

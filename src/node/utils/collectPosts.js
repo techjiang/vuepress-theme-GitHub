@@ -52,8 +52,55 @@ export const collectPosts = (app, blog) => {
       tags: normalizeList(page.frontmatter?.tags),
       excerpt: toPlainText(page.frontmatter?.excerpt),
       sticky: normalizeSticky(page.frontmatter?.sticky),
+      readingTime: estimateReadingTime(page),
       lang: page.lang,
     }))
+}
+
+/**
+ * Rough reading time, in whole minutes.
+ *
+ * Computed on the Node side because the client only receives the aggregated
+ * payload, and the markdown body is not part of it. The counts are the usual
+ * rough figures: 200 words per minute, CJK counted per character.
+ *
+ * @param {import('vuepress').Page} page
+ * @returns {number} minutes, at least 1 for a page with any text
+ */
+/** Strips a leading/trailing slash so two folder spellings compare equal. */
+const trimSlashes = (value) => String(value ?? '').replace(/^\/+|\/+$/gu, '')
+
+/**
+ * Whether two `postsDir` values point at the same folder.
+ *
+ * A nested locale may intentionally keep its posts beside the root locale's
+ * (`postsDir: 'posts'` at the top level and `postsDir: 'posts'` again under
+ * `/zh/`), but pointing both at the *same* directory is almost always a typo:
+ * the two locales then list each other's posts and each generates an archive
+ * for the other's tags. That is reported as a warning instead of failing the
+ * build, because a single shared posts folder is a legitimate, if unusual,
+ * setup.
+ *
+ * @param {string} a
+ * @param {string} b
+ */
+export const collidesWith = (a, b) => Boolean(a) && trimSlashes(a) === trimSlashes(b)
+
+export const estimateReadingTime = (page) => {
+  const body = page.contentRendered ?? page.content ?? ''
+  const text = String(body)
+    // Fenced code is not prose, but a page that is mostly code still takes time
+    // to read; it is counted as words rather than skipped.
+    .replace(/<pre[\s\S]*?<\/pre>/gu, (block) => block.replace(/<[^>]*>/gu, ' '))
+    .replace(/<[^>]*>/gu, ' ')
+
+  const cjk = (text.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu) ?? []).length
+  const words = (text.replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu, ' ')
+    .match(/[A-Za-z0-9][A-Za-z0-9'’-]*/gu) ?? []).length
+
+  const minutes = Math.ceil(words / 200 + cjk / 400)
+
+  return minutes > 0 ? minutes : 0
 }
 
 /** Timestamps stay numeric so sorting is identical on the server and client. */

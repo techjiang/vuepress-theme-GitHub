@@ -22,30 +22,54 @@
   letter-spacing: 0.04em;
 }
 
-.github-toc-list {
+// The sticky, scrollable box. The rail is drawn on the lists rather than here
+// so it scrolls together with the entries instead of being pinned to the
+// viewport while they move.
+.github-toc-scroll {
   position: sticky;
   top: calc(var(--github-navbar-height) + 24px);
   max-height: calc(100vh - var(--github-navbar-height) - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.github-toc-list {
   margin: 0;
   padding: 0 0 0 12px;
   list-style: none;
   border-left: 1px solid var(--github-border-muted);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+
+  // A nested list is a section of its own; the rail would double up.
+  .github-toc-list {
+    border-left: 0;
+    padding-left: 0;
+  }
 }
 
 .github-toc-item {
   margin: 0;
 
   &.level-3 .github-toc-link {
-    padding-left: 12px;
+    padding-left: 20px;
+    font-size: 12px;
+  }
+
+  &.level-4 .github-toc-link {
+    padding-left: 32px;
     font-size: 12px;
   }
 
   &.active .github-toc-link {
     color: var(--github-accent-fg);
+    font-weight: 600;
   }
+}
+
+.github-toc-number {
+  margin-right: 4px;
+  color: var(--github-fg-subtle);
+  font-variant-numeric: tabular-nums;
 }
 
 .github-toc-link {
@@ -61,12 +85,15 @@
   }
 }
 
-.github-toc-item.active .github-toc-link {
-  font-weight: 600;
-}
-
 @media (max-width: 1280px) {
   .github-toc {
     display: none;
   }
+}
+
+// A nested list that is not part of the active trail is collapsed. It stays in
+// the DOM (the current entry lives inside it) and only its rendering is
+// hidden, so every heading keeps its anchor.
+.github-toc-list.is-collapsed {
+  display: none;
 }

@@ -87,9 +87,16 @@
 }
 
 .github-post-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 4px 0 0;
   color: var(--github-fg-muted);
   font-size: 13px;
+}
+
+.github-post-separator {
+  color: var(--github-fg-subtle);
 }
 
 .github-post-excerpt {

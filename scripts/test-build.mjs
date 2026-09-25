@@ -184,6 +184,40 @@ test('the skip link and main landmark are present so the page is keyboard reacha
   assert.match(html, /id="github-main-content"/u)
 })
 
+test('a tag link inside a locale never points at another locale', () => {
+  // `/zh/posts/one.html` carries the tag `shared`, which also exists in the
+  // root locale. Listed at `/zh/blog/tags/`, its tag link must stay in `/zh/`
+  // or the reader lands on the English listing of the same tag name.
+  const zhTag = page('/zh/blog/tags/')
+  for (const href of links(zhTag)) {
+    if (!href.includes('/tags/')) continue
+    assert.ok(href.startsWith('/zh/'), `${href} links out of the Chinese locale`)
+  }
+
+  // And the reverse: the root listing must not link into `/zh/`.
+  for (const href of links(page('/blog/tags/'))) {
+    if (!href.includes('/tags/')) continue
+    assert.ok(!href.startsWith('/zh/'), `${href} leaks into the Chinese locale`)
+  }
+})
+
+test('a post shows its reading time next to the date', () => {
+  const html = page('/blog/')
+  assert.match(html, /min read/u, 'the post list lost its reading time')
+  // The date is a `<time>` element so machines can read it too.
+  assert.match(html, /<time[^>]+datetime="/u)
+})
+
+test('a locale that moves its blog still generates a reachable tag index', () => {
+  for (const route of ['/zh/blog/tags/', '/zh/blog/archives/']) {
+    for (const href of links(page('/zh/blog/'))) {
+      if (!href.startsWith('/zh/blog/')) continue
+      assert.ok(pageExists(href), `/zh/blog/ links to a missing route: ${href}`)
+    }
+    assert.ok(pageExists(route), `missing route: ${route}`)
+  }
+})
+
 test('the build log is free of SSR errors', () => {
   for (const pattern of [/is not defined/u, /ReferenceError/u, /hydrat/iu, /\[Vue warn\]/u]) {
     assert.ok(!pattern.test(output), `build log matched ${pattern}`)

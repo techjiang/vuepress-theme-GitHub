@@ -52,8 +52,8 @@ scripts/                          build, clean, lint-adjacent and the three test
   with a persisted manual override
 - **Multilingual** — per-locale chrome, per-locale blogs and translated UI
   strings, with a language dropdown in the navbar
-- **Reachable** — skip link, landmarks, labelled controls, visible focus, and a
-  `prefers-reduced-motion` fallback
+- **Reachable** — skip link, landmarks, labelled controls, visible focus, an
+  Escape-closable mobile drawer, and a `prefers-reduced-motion` fallback
 
 ## Install
 
@@ -124,7 +124,8 @@ Options can be set at the top level and overridden per locale.
 | `toggleColorMode` | `boolean` | `true` | Show the color mode toggle |
 | `tocTitle` | `string` | `On this page` | Heading above the table of contents |
 | `skipToContent` | `string` | `Skip to content` | Label of the skip link |
-| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle |
+| `toggleSidebar` | `string` | `Toggle sidebar` | Label of the navigation toggle and the drawer |
+| `sidebarLabel` | `string` | site title + `navigation` | Accessible name of the sidebar landmark |
 
 ### Page footer
 
@@ -147,6 +148,7 @@ Options can be set at the top level and overridden per locale.
 | `blog.archivesPath` | `string` | `/blog/archives/` | Route of the archives |
 | `blog.perPage` | `number` | `12` | Posts per listing page |
 | `blog.pagination` | `boolean` | `true` | Split the listing into pages |
+| `blog.readingTime` | `string` | `:minutes min read` | Label next to the date, `:minutes` is replaced |
 
 ### Plugins
 
@@ -178,7 +180,8 @@ meta: false
 ```
 
 Blog posts use `title`, `date`, `tags`, `excerpt` and `sticky`. When `date` is
-omitted the theme falls back to the git creation time of the file.
+omitted the theme falls back to the git creation time of the file, and an
+estimated reading time is shown next to it.
 
 ## Commands
 
@@ -287,8 +290,19 @@ See [Locales](./docs/guide/i18n.md) for the full guide and the string table.
   mismatch. Its active entry is computed from the scroll position rather than an
   `IntersectionObserver`, which only reports the headings currently on screen.
 
-See the [documentation site](./docs) for the full guide and the
-[configuration reference](./docs/guide/configuration.md).
+## Documentation
+
+| Page | What it covers |
+| --- | --- |
+| [Guide](./docs/guide/README.md) | Overview and architecture |
+| [Getting started](./docs/guide/getting-started.md) | Install and configure |
+| [Using the theme](./docs/guide/usage.md) | A guided tour of every feature |
+| [Configuration](./docs/guide/configuration.md) | Every option, with types |
+| [Blog](./docs/guide/blog.md) | Posts, tags, archives, pagination |
+| [Locales](./docs/guide/i18n.md) | Multilingual sites |
+| [Deployment](./docs/guide/deployment.md) | Static hosts and common failures |
+| [Development](./docs/guide/development.md) | How the theme is built internally |
+| [Testing](./docs/guide/testing.md) | The four test layers |
 
 ## License
 

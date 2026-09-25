@@ -1,8 +1,10 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
-import { useRoutePath } from 'vuepress/client'
+import { computed, onMounted, ref, watch } from 'vue'
+import { usePageFrontmatter, useRoutePath } from 'vuepress/client'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
+import { buildHeaderTree } from '../utils/buildHeaderTree.js'
+import { numberHeaders } from '../utils/numberHeaders.js'
 
 const props = defineProps({
   headers: {
@@ -12,8 +14,39 @@ const props = defineProps({
 })
 
 const themeLocale = useThemeLocaleData()
+const frontmatter = usePageFrontmatter()
 const routePath = useRoutePath()
 const headers = computed(() => props.headers)
+
+// The numbers are derived rather than injected into the document: the headings
+// keep their own anchor text, and the table stays a pure projection of them.
+const numbered = computed(() =>
+  themeLocale.value.numbered === false || frontmatter.value.numbered === false
+    ? headers.value
+    : numberHeaders(headers.value),
+)
+
+const tree = computed(() => buildHeaderTree(numbered.value))
+
+/** Ids of the headings that contain the one currently in view. */
+const activeTrail = computed(() => {
+  const trail = []
+  const walk = (items) => {
+    for (const item of items) {
+      if (item.slug === activeId.value) return true
+      if (walk(item.children)) {
+        trail.push(item.slug)
+        return true
+      }
+    }
+    return false
+  }
+  walk(tree.value)
+  return trail
+})
+
+// Ids of every heading that has to stay visible because a deeper one is active.
+const expanded = computed(() => new Set(activeTrail.value))
 
 // `activeId` starts empty: the server cannot know the scroll position, so
 // picking a heading while rendering would highlight a different entry after
@@ -65,8 +98,18 @@ const navbarOffset = () => {
   return Number.parseFloat(value) || 0
 }
 
+// Scroll events only move the highlight while the pointer is off the table.
+// Pausing on hover is what lets the reader click a deep entry without the
+// highlight jumping away as the page scrolls underneath.
+const isHovered = ref(false)
+
+const onScroll = () => {
+  if (isHovered.value) return
+  syncActive()
+}
+
 onMounted(() => {
-  useEventListener(window, 'scroll', syncActive, { passive: true })
+  useEventListener(window, 'scroll', onScroll, { passive: true })
   useEventListener(window, 'resize', syncActive, { passive: true })
   syncActive()
 })
@@ -75,31 +118,48 @@ onMounted(() => {
 // `flush: 'post'` guarantees the new headings have been rendered by then.
 watch([() => props.headers, routePath], syncActive, { flush: 'post' })
 
+/** Scroll the active entry into the rail so it is never highlighted off screen. */
+const rail = ref(null)
+const keepActiveVisible = () =>
+  requestAnimationFrame(() => {
+    const link = rail.value?.querySelector('.github-toc-item.active')
+
+    if (!link) return
+    const box = rail.value.getBoundingClientRect()
+    const item = link.getBoundingClientRect()
+
+    if (item.top >= box.top && item.bottom <= box.bottom) return
+    rail.value.scrollTop += item.top - box.top - box.height / 2 + item.height / 2
+  })
+
+watch(activeId, keepActiveVisible, { flush: 'post' })
 </script>
 
 <template>
   <nav
     v-if="headers.length"
     class="github-toc"
-    aria-label="Table of contents"
+    :aria-label="themeLocale.tocTitle ?? 'On this page'"
   >
     <p class="github-toc-title">
       {{ themeLocale.tocTitle ?? 'On this page' }}
     </p>
-    <ul class="github-toc-list">
-      <li
-        v-for="header in headers"
-        :key="header.slug"
-        class="github-toc-item"
-        :class="[`level-${header.level}`, { active: activeId === header.slug }]"
-      >
-        <a
-          class="github-toc-link"
-          :href="`#${header.slug}`"
-        >
-          <span v-html="header.title" />
-        </a>
-      </li>
-    </ul>
+
+    <div
+      ref="rail"
+      class="github-toc-scroll"
+      @mouseenter="isHovered = true"
+      @mouseleave="isHovered = false"
+    >
+      <ul class="github-toc-list">
+        <GithubTocItem
+          v-for="item in tree"
+          :key="item.slug"
+          :item="item"
+          :active-id="activeId"
+          :expanded="expanded"
+        />
+      </ul>
+    </div>
   </nav>
 </template>

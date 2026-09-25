@@ -1,13 +1,10 @@
 <script setup>
-import { computed } from 'vue'
-import { slugifyTag, useBlogPaths, useTags } from '../../composables/useBlog.js'
+import { useTags, useTagPath } from '../../composables/useBlog.js'
 import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
 const themeLocale = useThemeLocaleData()
-const paths = useBlogPaths()
 const tags = useTags()
-
-const tagsPath = computed(() => paths.value.tagsPath.replace(/\/$/u, ''))
+const tagPath = useTagPath()
 </script>
 
 <template>
@@ -27,7 +24,7 @@ const tagsPath = computed(() => paths.value.tagsPath.replace(/\/$/u, ''))
         v-for="tag in tags"
         :key="tag.name"
         class="github-tag github-tag-large"
-        :to="`${tagsPath}/${slugifyTag(tag.name)}/`"
+        :to="tagPath(tag.name)"
       >
         {{ tag.name }}
         <span class="github-tag-count">{{ tag.count }}</span>

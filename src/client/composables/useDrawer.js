@@ -23,7 +23,18 @@ export const useDrawer = () => {
     document.documentElement.classList.toggle('github-drawer-open', open)
   })
 
+  // The drawer is a modal surface: it covers the page, and the only way out was
+  // a link click before this. Escape is what any reader reaches for first, and
+  // without it the page behind stays frozen until something inside is clicked.
+  const onKeydown = (event) => {
+    if (event.key !== 'Escape' || !isOpen.value) return
+    close()
+  }
+
+  if (typeof window !== 'undefined') window.addEventListener('keydown', onKeydown)
+
   onUnmounted(() => {
+    if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeydown)
     if (typeof document === 'undefined') return
     document.documentElement.classList.remove('github-drawer-open')
   })

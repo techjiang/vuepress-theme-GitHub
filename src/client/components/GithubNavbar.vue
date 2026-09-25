@@ -1,12 +1,13 @@
 <script setup>
 import { useRoutePath, useSiteData } from 'vuepress/client'
-import { computed, watch } from 'vue'
+import { computed, onUnmounted, watch } from 'vue'
 import GithubNavbarLinks from './GithubNavbarLinks.vue'
 import GithubRepoLink from './GithubRepoLink.vue'
 import GithubToggleColorMode from './GithubToggleColorMode.vue'
 import { useDarkMode } from '../composables/useDarkMode.js'
 import { useDrawer } from '../composables/useDrawer.js'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
+import { onDrawerNavigate } from '../events/index.js'
 
 const site = useSiteData()
 const themeLocale = useThemeLocaleData()
@@ -27,11 +28,20 @@ const { isOpen: isDrawerOpen, close } = useDrawer()
 
 const searchEnabled = computed(() => themeLocale.value.search !== false)
 
-/** Any link inside the drawer means the reader is done with it. */
+/**
+ * Any link inside the drawer means the reader is done with it.
+ *
+ * The sidebar groups emit the same signal through the client event bus, because
+ * a group heading can be a link as well: activating it navigates *and* expands
+ * the group, so the click alone is not the only way that state changes.
+ */
 const onDrawerClick = (event) => {
   if (!(event.target instanceof Element)) return
   if (event.target.closest('a')) close()
 }
+
+const stopDrawerNavigate = onDrawerNavigate(close)
+onUnmounted(stopDrawerNavigate)
 
 // Close on navigation. The drawer also closes when a link is clicked *inside*
 // it, because clicking the link of the page you are already on does not change

@@ -11,8 +11,12 @@
  * The blog *views* are still selected through `blogView` frontmatter; this
  * module is for composing a page by hand.
  */
+export { default as GithubArchivesLayout } from './GithubArchivesLayout.vue'
 export { default as GithubListItemLayout } from './GithubListItemLayout.vue'
 export { default as GithubPagination } from './GithubPagination.vue'
 export { default as GithubPostItem } from './GithubPostItem.vue'
 export { default as GithubPostList } from './GithubPostList.vue'
+export { default as GithubPostListLayout } from './GithubPostListLayout.vue'
 export { default as GithubTag } from './GithubTag.vue'
+export { default as GithubTagIndexLayout } from './GithubTagIndexLayout.vue'
+export { default as GithubTagLayout } from './GithubTagLayout.vue'

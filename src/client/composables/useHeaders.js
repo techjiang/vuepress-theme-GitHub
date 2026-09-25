@@ -10,13 +10,11 @@ import { useThemeLocaleData } from './useThemeLocaleData.js'
  * headings while rendering the markdown for the Node side only, so the client
  * page data carries no `headers`. Anything built from them is therefore
  * client-only, which is why `Layout` renders the table of contents inside
- * `<ClientOnly>` — rendering it on the server would produce a `<nav>` the
- * client could not reproduce, and hydration would fail.
+ * `<ClientOnly>` — rendering on the server would produce a `<nav>` the client
+ * could not reproduce, and hydration would fail.
  *
  * `sidebarDepth` decides how deep the table goes; frontmatter `toc: false`
- * turns it off. Note the ignore list: the renderer nests the heading text
- * *inside* the `.header-anchor`, so ignoring that selector would strip every
- * title.
+ * turns it off.
  */
 export const useHeaders = () => {
   const frontmatter = usePageFrontmatter()
@@ -32,6 +30,8 @@ export const useHeaders = () => {
       return {
         levels: [2, depth],
         selector: '[vp-content] :is(h1, h2, h3, h4, h5, h6)',
+        // The renderer nests the heading text *inside* `.header-anchor`, so
+        // ignoring that selector would strip every title.
         ignore: ['.icon', '.badge'],
       }
     }),

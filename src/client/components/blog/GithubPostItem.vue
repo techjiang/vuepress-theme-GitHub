@@ -3,6 +3,7 @@ import { usePageLang, useSiteData } from 'vuepress/client'
 import { computed } from 'vue'
 import GithubTag from './GithubTag.vue'
 import { formatPostDate } from '../../composables/useBlog.js'
+import { useThemeLocaleData } from '../../composables/useThemeLocaleData.js'
 
 const props = defineProps({
   post: {
@@ -20,6 +21,7 @@ const props = defineProps({
 })
 
 const site = useSiteData()
+const themeLocale = useThemeLocaleData()
 // The post's own language, not the language of the page listing it: a `/zh/`
 // post excerpted in another locale still gets `zh` formatting.
 const pageLang = usePageLang()
@@ -27,6 +29,20 @@ const pageLang = usePageLang()
 const date = computed(() => formatPostDate(props.post.date, props.post.lang || pageLang.value || site.value?.lang))
 // The Node side already reduced the excerpt to text.
 const excerpt = computed(() => String(props.post.excerpt ?? '').trim())
+
+/**
+ * "3 min read", localised through the `blog.readingTime` string.
+ *
+ * The count itself comes from the Node side: the client payload only carries
+ * the aggregated post list, never the markdown body.
+ */
+const readingTime = computed(() => {
+  const minutes = Number(props.post.readingTime) || 0
+  if (!minutes) return ''
+
+  const template = themeLocale.value.blog?.readingTime ?? ':minutes min read'
+  return template.replace(':minutes', String(minutes))
+})
 </script>
 
 <template>
@@ -42,10 +58,19 @@ const excerpt = computed(() => String(props.post.excerpt ?? '').trim())
     </RouterLink>
 
     <p
-      v-if="date"
+      v-if="date || readingTime"
       class="github-post-date"
     >
-      {{ date }}
+      <time
+        v-if="date"
+        :datetime="post.date ? new Date(post.date).toISOString() : undefined"
+      >{{ date }}</time>
+      <span
+        v-if="date && readingTime"
+        class="github-post-separator"
+        aria-hidden="true"
+      >·</span>
+      <span v-if="readingTime">{{ readingTime }}</span>
     </p>
 
     <p

@@ -12,6 +12,7 @@ export const DEFAULT_LOCALE_DATA = {
   searchEmpty: 'No results found',
   toggleColorMode: 'Toggle color mode',
   toggleSidebar: 'Toggle sidebar',
+  sidebarLabel: '',
   tocTitle: 'On this page',
   pageNavPrev: 'Previous',
   pageNavNext: 'Next',
@@ -31,6 +32,7 @@ export const DEFAULT_LOCALE_DATA = {
     backToBlog: 'Back to blog',
     prevPage: 'Newer posts',
     nextPage: 'Older posts',
+    readingTime: ':minutes min read',
     toc: 'On this page',
   },
 }

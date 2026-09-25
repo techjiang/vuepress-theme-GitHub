@@ -16,10 +16,13 @@ tree on the left, a readme in the middle, and a table of contents on the right.
 ## Sections
 
 - [Getting started](/guide/getting-started.md) — install and wire up the theme
+- [Using the theme](/guide/usage.md) — a guided tour from first page to finished site
 - [Configuration](/guide/configuration.md) — every option the theme understands
 - [Blog](/guide/blog.md) — how posts become listings, tags and archives
 - [Search](/guide/search.md) — the local search index and its options
 - [Locales](/guide/i18n.md) — multilingual sites and translated chrome
+- [Deployment](/guide/deployment.md) — static hosts and the common failures
+- [Development](/guide/development.md) — how the theme is put together inside
 - [Testing](/guide/testing.md) — the four test layers and the fixture site
 
 ## Architecture

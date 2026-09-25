@@ -29,6 +29,17 @@ the file, so a post is never missing from the archive.
 | `sticky` | `boolean \| number` | Pin the post, a number sets the order |
 | `blog` | `false` | Exclude the file from the blog |
 
+Every post also shows an estimated reading time next to its date. The estimate
+is computed at build time (200 words per minute, CJK counted per character) and
+localised through `blog.readingTime`:
+
+```js
+blog: {
+  // `:minutes` is replaced with the count; the default is `:minutes min read`.
+  readingTime: '预计阅读 :minutes 分钟',
+}
+```
+
 ## Generated pages
 
 From your posts, the theme creates:
@@ -74,8 +85,17 @@ theme: githubTheme({
 | `pagination` | `true` | Split the listing into pages |
 | `title` | `Blog` | Heading of the listing |
 | `intro` | `''` | Paragraph under the heading |
+| `readingTime` | `:minutes min read` | Label next to a post's date |
 
 Disable the whole blog with `blog: false`.
+
+<WNote type="warning" title="Two locales, one posts folder">
+  `postsDir` is relative to the locale folder, so `posts` under `/zh/` means
+  `zh/posts/`. Pointing two locales at the *same* folder makes each one list the
+  other's posts and generate archives for the other's tags; the theme prints a
+  warning at build time rather than failing, because a single shared folder is a
+  legitimate, if unusual, setup.
+</WNote>
 
 ## Views
 

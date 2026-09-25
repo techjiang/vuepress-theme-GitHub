@@ -8,8 +8,17 @@
  */
 import assert from 'node:assert/strict'
 import { slugify } from '../src/node/utils/slugify.js'
-import { isPostPage, normalizeSticky, resolvePostsDir, toTimestamp } from '../src/node/utils/collectPosts.js'
-import { localeOf } from '../src/client/utils/localeOf.js'
+import {
+  collidesWith,
+  estimateReadingTime,
+  isPostPage,
+  normalizeSticky,
+  resolvePostsDir,
+  toTimestamp,
+} from '../src/node/utils/collectPosts.js'
+import { localeOf, resolveTagPath } from '../src/client/utils/localeOf.js'
+import { buildHeaderTree } from '../src/client/utils/buildHeaderTree.js'
+import { numberHeaders } from '../src/client/utils/numberHeaders.js'
 import { resolveHref } from '../src/client/utils/resolveHref.js'
 import {
   isActiveItem,
@@ -186,6 +195,99 @@ test('post metadata is normalised before it reaches the client', () => {
   eq(normalizeSticky(false), 0)
   eq(normalizeSticky(undefined), 0)
   eq(normalizeSticky('yes'), 0)
+})
+
+test('a tag archive link follows the locale it is rendered in', () => {
+  // The root locale keeps `/blog/tags/`, the nested one moves to `/zh/blog/tags/`.
+  // A post listed *inside* `/zh/` used to build its tag links from the root
+  // options (`/blog/tags/shared/`), which either 404s or leaks into the other
+  // language's archive.
+  eq(resolveTagPath('/blog/tags/', 'shared', '/'), '/blog/tags/shared/')
+  eq(resolveTagPath('/blog/tags', 'shared', '/'), '/blog/tags/shared/')
+  eq(resolveTagPath('/zh/blog/tags/', 'shared', '/zh/'), '/zh/blog/tags/shared/')
+
+  // `tagsPath` without a locale prefix still gets one, so a locale that only
+  // moved its tags path cannot link outside itself.
+  eq(resolveTagPath('/blog/tags/', 'shared', '/zh/'), '/zh/blog/tags/shared/')
+  // The default applies when a locale sets nothing.
+  eq(resolveTagPath(undefined, 'shared', '/'), '/blog/tags/shared/')
+})
+
+test('postsDir collisions between locales are detected', () => {
+  // `/` reads `posts`, `/zh/` reads `zh/posts`: distinct, which is the intent.
+  eq(collidesWith('posts', 'zh/posts'), false)
+  // Two locales pointed at the same folder list each other's posts.
+  eq(collidesWith('zh/posts', '/zh/posts/'), true)
+  eq(collidesWith('', 'posts'), false)
+})
+
+test('reading time counts prose and never reports zero minutes of text', () => {
+  const page = (content) => ({ contentRendered: content })
+
+  eq(estimateReadingTime(page('<p>one two three</p>')), 1)
+  eq(estimateReadingTime(page('')), 0)
+  // 400 English words → 2 minutes at 200 wpm.
+  eq(estimateReadingTime(page(`<p>${'word '.repeat(400)}</p>`)), 2)
+  // CJK is counted per character, not per space delimited word.
+  ok(estimateReadingTime(page(`<p>${'中文'.repeat(500)}</p>`)) >= 2)
+  // Markup is not counted as text.
+  eq(estimateReadingTime(page('<a href="https://example.com/a-b-c-d-e-f">x</a>')), 1)
+})
+
+test('the table of contents nests by document order, not by absolute level', () => {
+  const tree = buildHeaderTree([
+    { level: 2, slug: 'a', title: 'A' },
+    { level: 3, slug: 'a1', title: 'A1' },
+    { level: 4, slug: 'a11', title: 'A11' },
+    { level: 2, slug: 'b', title: 'B' },
+  ])
+
+  eq(tree.length, 2)
+  eq(tree[0].children.length, 1)
+  eq(tree[0].children[0].children[0].slug, 'a11')
+  eq(tree[1].slug, 'b')
+
+  // A document that starts at `h3` still nests instead of breaking the walk.
+  const deep = buildHeaderTree([
+    { level: 3, slug: 'x', title: 'X' },
+    { level: 4, slug: 'y', title: 'Y' },
+  ])
+  eq(deep.length, 1)
+  eq(deep[0].children[0].slug, 'y')
+
+  eq(buildHeaderTree([]), [])
+})
+
+test('heading numbers are derived from the outline, never written by hand', () => {
+  const headers = [
+    { level: 2, slug: 'a', title: 'A' },
+    { level: 3, slug: 'a1', title: 'A1' },
+    { level: 3, slug: 'a2', title: 'A2' },
+    { level: 2, slug: 'b', title: 'B' },
+    { level: 3, slug: 'b1', title: 'B1' },
+  ]
+
+  eq(
+    numberHeaders(headers).map((header) => header.number),
+    // The first heading has nothing to nest under, so it stays unnumbered —
+    // the same shape GitHub produces.
+    ['', '1.1', '1.2', '', '2.1'],
+  )
+
+  // A heading that already carries a number is left alone rather than doubled.
+  eq(numberHeaders([{ level: 2, slug: 'a', title: 'A' }, { level: 3, slug: 'b', title: '1. Setup' }])[1].number, '')
+
+  // Markup inside the title does not confuse the check.
+  eq(numberHeaders([{ level: 2, slug: 'a', title: 'A' }, { level: 3, slug: 'b', title: '<code>1.x</code> Setup' }])[1].number, '')
+
+  // Deep levels are bullets in the table, not numbered.
+  const deep = numberHeaders([
+    { level: 2, slug: 'a', title: 'A' },
+    { level: 3, slug: 'b', title: 'B' },
+    { level: 4, slug: 'c', title: 'C' },
+  ])
+  eq(deep[2].number, '')
+  eq(numberHeaders([]), [])
 })
 
 for (const [name, fn] of cases) {

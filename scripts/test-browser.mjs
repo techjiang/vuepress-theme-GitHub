@@ -165,6 +165,11 @@ await test('the color scheme is applied and persisted across a reload', async ()
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
 
   await toggle.click()
+  // The write `useStorage` makes goes through the composable's watcher, so the
+  // assertion waits for it instead of racing it.
+  await page.waitForFunction(
+    () => document.documentElement.getAttribute('data-theme') === 'dark',
+  )
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
 
   await page.reload({ waitUntil: 'networkidle' })
@@ -200,6 +205,60 @@ await test('the mobile drawer opens, contains the sidebar, and closes on navigat
   await page.locator('#github-navbar-drawer').waitFor({ state: 'detached', timeout: 5000 })
 
   await context.close()
+})
+
+await test('a deep heading is reachable in the table of contents, without hover', async () => {
+  const { page, context } = await visit('/guide/')
+
+  // The nested entry a reader is under must be visible without moving the
+  // pointer: revealing it on hover only does not help a keyboard or a touch
+  // reader, and a link behind `display: none` cannot be clicked at all.
+  const lastEntry = page.locator('.github-toc-item').last()
+  await lastEntry.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+
+  assert.ok(await lastEntry.locator('a').isVisible(), 'the active nested entry stayed hidden')
+
+  // Every entry the table lists must resolve to a heading that exists.
+  for (const href of await page.locator('.github-toc a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))) {
+    assert.ok(await page.locator(href).count(), `table of contents links to a missing heading: ${href}`)
+  }
+
+  await context.close()
+})
+
+await test('Escape closes the mobile drawer', async () => {
+  const { page, context } = await visit('/guide/', { width: 420, height: 800 })
+
+  const toggle = page.locator('.github-navbar-toggle')
+  await toggle.click()
+  await page.locator('#github-navbar-drawer').waitFor({ state: 'visible' })
+
+  await page.keyboard.press('Escape')
+  await page.locator('#github-navbar-drawer').waitFor({ state: 'detached' })
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+
+  // The scroll lock has to be released with it, or the page behind stays frozen.
+  assert.ok(
+    !(await page.evaluate(() => document.documentElement.classList.contains('github-drawer-open'))),
+    'Escape left the page scroll-locked',
+  )
+
+  await context.close()
+})
+
+await test('the color mode icon agrees with the scheme that was painted', async () => {
+  // A reader whose system is light but who chose dark must not see a sun icon
+  // on a dark page: the icon is rendered from the same state the server used.
+  for (const scheme of ['true', 'false']) {
+    const { page, context } = await visit('/', { storage: { 'github-theme-color-scheme': scheme } })
+    const isDark = scheme === 'true'
+
+    assert.equal(await page.locator('html').getAttribute('data-theme'), isDark ? 'dark' : 'light')
+    assert.equal(await page.locator('.github-color-mode-button').getAttribute('aria-pressed'), String(isDark))
+
+    await context.close()
+  }
 })
 
 await test('no route overflows horizontally at any common width', async () => {

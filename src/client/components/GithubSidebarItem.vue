@@ -1,6 +1,6 @@
 <script setup>
 import { useRoutePath } from 'vuepress/client'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import GithubSidebarItems from './GithubSidebarItems.vue'
 import { isActiveItem } from '../utils/resolveSidebarItems.js'
 
@@ -22,11 +22,39 @@ const containsActive = computed(() => {
   return walk(props.item.children)
 })
 
+// These items may be rendered twice at once — once in the desktop rail and once
+// in the mobile drawer — and the two copies agree only by convention, not by
+// state. `collapseSidebar` on the current page tells both of them, including
+// when the click happened in the other one.
+const collapse = inject('githubSidebarCollapse', null)
 const isOpen = ref(containsActive.value)
 
 watch(containsActive, (value) => {
-  if (value) isOpen.value = true
+  if (value && !collapse?.value) isOpen.value = true
 })
+
+/** Collapse every group, including the one that contains the current page. */
+if (collapse) {
+  watch(collapse, (value) => {
+    if (value) isOpen.value = false
+  })
+}
+
+const toggle = () => {
+  isOpen.value = !isOpen.value
+}
+
+/**
+ * A group heading can carry a link as well as its children.
+ *
+ * Activating it means both things at once: the group opens (so the reader sees
+ * where they landed) and the route changes. Reopening on the route change is
+ * what keeps the section visible after the navigation, even if a previous
+ * "collapse all" had closed it.
+ */
+const onGroupNavigate = () => {
+  isOpen.value = true
+}
 </script>
 
 <template>
@@ -45,7 +73,7 @@ watch(containsActive, (value) => {
         class="github-sidebar-group-title"
         :class="{ 'contains-active': containsActive }"
         :aria-expanded="isOpen"
-        @click="isOpen = !isOpen"
+        @click="toggle"
       >
         <svg
           class="github-sidebar-caret"
@@ -64,6 +92,7 @@ watch(containsActive, (value) => {
           v-if="item.link"
           class="github-sidebar-group-link"
           :to="item.link"
+          @click="onGroupNavigate"
         >
           {{ item.text }}
         </RouterLink>

@@ -5,16 +5,18 @@ import and nothing to register.
 
 ## Layout components
 
-| Component | Purpose |
-| --- | --- |
-| `GithubNavbar` | Sticky header: brand, navbar links, repo button, color mode toggle |
-| `GithubSidebar` | Multi-level sidebar with collapsible groups |
-| `GithubToc` | Right hand table of contents, follows the scroll position |
-| `GithubPageNav` | Previous / next links, ordered by the sidebar |
-| `GithubPageMeta` | Edit link, last updated time, contributor avatars |
-| `GithubFooter` | Site footer, driven by the `footer` option |
+| Component | Global | Purpose |
+| --- | --- | --- |
+| `GithubNavbar` | no | Sticky header: brand, navbar links, repo button, color mode toggle |
+| `GithubSidebar` | yes | Multi-level sidebar with collapsible groups, or the mobile drawer |
+| `GithubToc` | yes | Right hand table of contents, nested and following the scroll position |
+| `GithubPageNav` | no | Previous / next links, ordered by the sidebar |
+| `GithubPageMeta` | no | Edit link, last updated time, contributor avatars |
+| `GithubFooter` | no | Site footer, driven by the `footer` option |
 
-These are composed by the layouts and rarely need to be used by hand.
+These are composed by the layouts and rarely need to be used by hand. The
+sidebar and the table of contents are registered anyway, because a site that
+renders its own layout usually wants them.
 
 ## Content components
 
@@ -29,6 +31,41 @@ These are composed by the layouts and rarely need to be used by hand.
 | [`WDetails`](/components/containers.md#details) | Collapsible section |
 | [`WRepoCard`](/components/containers.md#repository-card) | GitHub-style repository card |
 | [`WMark`](/components/containers.md#mark) | Highlighted inline text |
+
+## Importing instead of using globally
+
+The theme registers the content components above. The blocks the layouts are
+built from — the shell, the blog views, the home view — are *not* global, so a
+site can compose a layout of its own without colliding with them:
+
+```vue
+<script setup>
+import { GithubSidebar, GithubToc, GithubPostList } from 'vuepress-theme-github/client'
+</script>
+```
+
+`GithubPostList` also takes a `posts` prop, so a custom listing can render a
+subset:
+
+```vue
+<script setup>
+import { GithubPostList, usePosts } from 'vuepress-theme-github/client'
+
+const posts = usePosts()
+</script>
+
+<template>
+  <GithubPostList :posts="posts.slice(0, 5)" />
+</template>
+```
+
+| Export group | Registered globally? |
+| --- | --- |
+| Content components (`WCard`, `WNote`, …) | Yes |
+| `GithubSidebar`, `GithubToc` | Yes — a custom layout composes them |
+| Page blocks (`GithubNavbar`, `GithubPage`, …) | No — import them |
+| Blog views (`GithubPostListLayout`, …) | No — selected by `blogView` frontmatter |
+| Home blocks (`GithubHome`, …) | No — selected by `home: true` |
 
 ## Markdown styling
 

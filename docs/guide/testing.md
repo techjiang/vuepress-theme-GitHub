@@ -22,9 +22,9 @@ npx playwright install chromium
 | Layer | File | Catches |
 | --- | --- | --- |
 | Lint | `eslint.config.js` | Unused code, Vue template mistakes |
-| Unit | `scripts/test.mjs` | Wrong pure logic: link resolution, slugs, locale matching |
-| Integration | `scripts/test-build.mjs` | Wrong wiring: pages generated under the wrong locale, links to routes nobody created |
-| Browser | `scripts/test-browser.mjs` | Wrong at runtime: hydration mismatches, a table of contents that never highlights, a drawer that will not close |
+| Unit | `scripts/test.mjs` | Wrong pure logic: link resolution, slugs, locale matching, heading trees, reading time |
+| Integration | `scripts/test-build.mjs` | Wrong wiring: pages generated under the wrong locale, links to routes nobody created, tag links escaping their locale |
+| Browser | `scripts/test-browser.mjs` | Wrong at runtime: hydration mismatches, a table of contents that never highlights, a drawer that ignores Escape, a color mode icon that disagrees with the painted scheme |
 
 The layers are separate on purpose. A build that prints `success` can still have
 generated a page nobody links to, and a page that links correctly can still
@@ -52,6 +52,8 @@ The integration suite asserts, among other things, that:
   stealing the other's archive
 - `C++` and a non-ASCII tag each get their own reachable archive
 - every internal link in every generated page points at a route that exists
+- a tag link inside one locale never points at another locale's archive
+- a post shows its date as a `<time>` element and its reading time
 
 ## Testing your own changes
 
