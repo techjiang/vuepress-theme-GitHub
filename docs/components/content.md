@@ -80,3 +80,29 @@
   { name: 'VuePress', link: 'https://vuepress.vuejs.org', desc: 'Vue 驱动的静态站点生成器' },
   { name: 'Vite', link: 'https://vite.dev', desc: '下一代前端工具链' },
 ]" />
+
+## 作者卡片
+
+`WAuthor` 渲染一个作者区块：头像、名称、一句话简介，以及一组联系方式。用在「关于」
+页或文章末尾。
+
+`links` 的每一项是 `{ name, link, icon? }`。`link` 会按两种方式处理：
+
+- 绝对 URL（`http://` / `https://`）→ 渲染成新窗口打开的外链
+- 其它值（例如 QQ 群号）→ 只作为文本展示，**不会**生成点不动的死链
+
+`icon` 是可选的短标签，渲染在名称前面。
+
+<WAuthor
+  name="科技酱"
+  avatar="https://avatars.githubusercontent.com/u/306192419?v=4"
+  description="vuepress-theme-GitHub 的作者，折腾文档站与前端工具链。"
+  :links="[
+    { name: '作者网站', link: 'https://docs.asoe.cn' },
+    { name: 'GitHub', link: 'https://github.com/techjiang/' },
+    { name: 'QQ 群', link: '291974598' },
+  ]"
+/>
+
+想让整站页脚都显示作者与联系方式，改用主题选项 `author`（见
+[配置参考](../guide/configuration.md)），不必逐页写组件。

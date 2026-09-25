@@ -1,6 +1,6 @@
 {
   "name": "vuepress-theme-github",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "一个仿 GitHub 风格的 VuePress 2 主题：文档站、博客与组件库，基于 GitHub Primer 构建，完全独立实现。",
   "keywords": [
     "vuepress",
@@ -27,22 +27,24 @@
   "types": "./lib/node/index.d.ts",
   "files": [
     "lib",
-    "templates"
+    "templates",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs",
     "clean": "node scripts/clean.mjs",
     "test": "node scripts/test.mjs",
     "test:build": "npm run build && node scripts/test-build.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:all": "npm run lint && npm run test && npm run test:build && npm run test:browser",
     "lint": "eslint .",
-    "docs:dev": "node scripts/build.mjs && vuepress dev docs",
-    "docs:build": "node scripts/build.mjs && vuepress build docs",
-    "prepublishOnly": "npm run clean && npm run build"
+    "docs:dev": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs && vuepress dev docs",
+    "docs:build": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs && vuepress build docs",
+    "prepublishOnly": "npm run clean && npm run build",
+    "postinstall": "node scripts/ensure-rolldown-binding.mjs"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.11.0"
   },
   "peerDependencies": {
     "vue": "^3.5.43",

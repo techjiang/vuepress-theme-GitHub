@@ -54,11 +54,78 @@ docs`、而不是裸 `vuepress build docs` 的原因。
 
 | 宿主 | 需要设置 |
 | --- | --- |
-| EdgeOne Pages | install `npm ci`，build `npm run docs:build`，output `docs/.vuepress/dist`，Node **22.18+** |
+| EdgeOne Pages | install `npm ci`，build `npm run docs:build`，output `docs/.vuepress/dist`，Node **22.11.0**（预装上限，原生绑定由守卫脚本补齐）|
 | Vercel | 同样的命令，输出目录 `docs/.vuepress/dist` |
 | Netlify | 同样的命令，发布目录 `docs/.vuepress/dist` |
 | GitHub Pages | 跑 `npm run docs:build`，把 `docs/.vuepress/dist` 发布到 Pages 分支 |
 | 任意 Web 服务器 | 把 `docs/.vuepress/dist` 拷到站点根目录 |
+
+## EdgeOne Makers：必须绕开它的构建环境
+
+EdgeOne Makers 的 Git 集成构建会在**它自己的容器**里跑 `installCommand` 与 `buildCommand`。
+这个容器预装的 Node 只有 **14.21.3 / 16.20.2 / 18.20.4 / 20.18.0 / 22.11.0**，最高到
+`22.11.0`（见 [edgeone.json 文档](https://pages.edgeone.ai/document/edgeone-json)）。
+
+而 Vite 8 通过 **rolldown** 编译，rolldown 的原生二进制以 **optionalDependency** 形式分发，
+绑定包声明 `engines.node: ^20.19.0 || >=22.12.0`。于是 `npm ci` 在 Node 22.11.0 上会
+**静默跳过**这个 optional 依赖 —— 只留一条 `EBADENGINE` 警告 —— 构建阶段随即抛：
+
+```
+Error: Cannot find module '../rolldown-binding.linux-x64-gnu.node'
+Require stack:
+- node_modules/rolldown/dist/shared/binding-BY0qR5iS.mjs
+```
+
+这是「EdgeOne 部署一直失败」的典型形态：日志里看不出 enging 相关错误，只有一条模块找不到。
+
+本仓库用**两条互相独立**的路径解决它。
+
+### 路径一：在 CNB 里构建，再把产物推给 EdgeOne（推荐）
+
+EdgeOne 预装的 Node 版本无法满足 Vite 8 的要求，那就**不要用它构建**。`.cnb.yml` 的
+`deploy-edgeone` 流水线在 CNB 的 `node:22.20` 里跑构建，再用 [EdgeOne CLI](https://pages.edgeone.ai/document/using-cnb-plugin)
+把静态产物直传上去：
+
+```bash
+npx edgeone makers deploy docs/.vuepress/dist -n <项目名> -t $EDGEONE_API_TOKEN -e production
+```
+
+需要在仓库密钥中配置：
+
+| 密钥 | 必填 | 说明 |
+| --- | --- | --- |
+| `EDGEONE_API_TOKEN` | 是 | EdgeOne Makers → API Token |
+| `EDGEONE_PROJECT_NAME` | 否 | 项目名，默认 `vuepress-theme-github` |
+
+没配 `EDGEONE_API_TOKEN` 时该阶段会打印提示并跳过，不会让流水线失败。
+
+同时 `.cnb.yml` 里的 `notify-edgeone` 阶段会把 push 事件转发给 EdgeOne 的钩子地址。
+**CNB 原生不支持 Webhook**，导入 CNB 仓库后如果不转发，EdgeOne 控制台里的 Git 集成
+永远不会被触发。钩子地址由 EdgeOne 指定，不要修改。
+
+### 路径二：让 EdgeOne 自己的构建也能跑通
+
+如果你更希望用控制台的 Git 集成，本仓库也把这条路修通了。`scripts/ensure-rolldown-binding.mjs`
+会在安装后 / 构建前检查原生绑定是否就位，缺失就按当前平台显式补装（直接安装可以绕开
+optional 的 engines 跳过行为）。它同时挂在 `postinstall` 与 `docs:build` / `build` 上，
+所以即使宿主用 `--ignore-scripts` 跳过 postinstall，构建前仍会被补上。
+
+`edgeone.json` 已把 Node 固定到 EdgeOne 预装列表里的 `22.11.0`：
+
+```json
+{
+  "$schema": "https://edgeone.ai/schema/edgeone.json",
+  "installCommand": "npm ci --no-audit --no-fund",
+  "buildCommand": "npm run docs:build",
+  "outputDirectory": "./docs/.vuepress/dist",
+  "nodeVersion": "22.11.0"
+}
+```
+
+> 不要写成 EdgeOne 未预装的版本（例如 `22.20`）。文档明确写了「使用其它版本可能导致部署失败」。
+
+两条路径都验证过：在 **Node 22.11.0 + npm 10.9.0** 的容器里，`npm ci && npm run docs:build`
+能从原来的 `Cannot find module` 变成构建成功、渲染 33 个页面。
 
 ## 会压坏静态构建的三件事
 
@@ -86,10 +153,13 @@ docs`、而不是裸 `vuepress build docs` 的原因。
 
 ## Node 版本
 
-构建需要 **Node 22.18 或更新**。这是 VuePress `2.0.0-rc.31` 自己声明的下限，而 Vite 8
-与 `@vueuse/core` 把传递依赖抬到了至少 Node 20.19，所以更旧的运行时会在 `npm install`
-阶段就失败，主题还来不及构建。`package.json` 在 `engines` 里声明了同一条下限，CI 固定在
-`node:22.20`。
+`package.json` 的 `engines` 声明 **Node 22.11.0 或更新**，CI 与推荐环境使用 `node:22.20`。
+
+为什么下限是 `22.11.0` 而不是 VuePress 自己声明的 `22.18.0`：VuePress `2.0.0-rc.31`
+的 `engines` 只是一条策略下限，实际运行依赖的特性（如 `import.meta.dirname`）在更早的
+Node 22 上就有。把下限降到 `22.11.0` 是为了覆盖 **EdgeOne Makers 预装 Node 的上限** ——
+否则平台会挑不到可用的运行时。Vite 8 与 `@vueuse/core` 在 22.11.0 上只会打印
+`EBADENGINE` 警告，构建本身通过，原生绑定由 `scripts/ensure-rolldown-binding.mjs` 补齐。
 
 在平台设置里指定 Node 版本，或在仓库里用 `.nvmrc` 固定：
 

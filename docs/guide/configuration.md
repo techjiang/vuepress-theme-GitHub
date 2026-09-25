@@ -27,6 +27,7 @@
 | `backToTop` | `boolean` | `true` | 显示返回顶部按钮 |
 | `toggleColorMode` | `boolean` | `true` | 显示配色切换按钮 |
 | `footer` | `object` | `null` | 站点页脚：`{ message, copyright }` |
+| `author` | `object` | `null` | 作者信息，见下方「作者选项」 |
 | `search` | `boolean \| object` | `true` | 本地搜索，见[搜索](/guide/search.md) |
 | `blog` | `object \| false` | 见[博客](/guide/blog.md) | 博客选项，`false` 关闭 |
 | `numbered` | `boolean` | `true` | 是否给页内目录的嵌套标题编号 |
@@ -46,7 +47,41 @@
 | `siteNavLabel` | `string` | `Site navigation` | 导航栏 landmark 的可访问名称 |
 | `pageNavLabel` | `string` | `Page navigation` | 上一页/下一页 landmark 的可访问名称 |
 | `openRepoLabel` | `string` | `Open {host} repository` | 仓库链接的可访问名称 |
+| `authorLabel` | `string` | `Author` | 页脚里作者名称前面的标签 |
 | `blog.*` | `object` | 见[博客](/guide/blog.md) | 博客各处的标题与文案 |
+
+## 作者选项
+
+`author` 声明一次，全站页脚与首页即可复用；页脚永远用它生成作者区块，不需要逐页写组件。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | — | 作者名称，必填 |
+| `avatar` | `string` | `''` | 头像 URL，缺省时退化为名称首字 |
+| `description` | `string` | `''` | 一句话简介 |
+| `links` | `array` | `[]` | 联系方式，元素为 `{ name, link, icon? }` |
+
+`links[].link` 是绝对 URL 时渲染成外链；**其它值只作为文本展示**，所以 QQ 群号这类
+不是网址的条目不会变成死链。`links[].icon` 是可选的短标签。
+
+```js
+theme: githubTheme({
+  authorLabel: '作者',
+  author: {
+    name: '科技酱',
+    avatar: 'https://avatars.githubusercontent.com/u/306192419?v=4',
+    description: 'vuepress-theme-GitHub 的作者。',
+    links: [
+      { name: '作者网站', link: 'https://docs.asoe.cn' },
+      { name: 'GitHub', link: 'https://github.com/techjiang/' },
+      { name: '哔哩哔哩', link: 'https://space.bilibili.com/1768832152' },
+      { name: 'QQ 群', link: '291974598' },
+    ],
+  },
+})
+```
+
+单个页面想要独立排版时，直接用 [`WAuthor`](/components/content.md) 组件。
 
 ## 页脚选项
 

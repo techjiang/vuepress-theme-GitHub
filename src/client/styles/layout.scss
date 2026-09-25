@@ -99,8 +99,58 @@
 }
 
 .github-site-footer-message,
-.github-site-footer-copyright {
+.github-site-footer-copyright,
+.github-site-footer-author {
   margin: 0;
+}
+
+.github-site-footer-message:not(:first-child),
+.github-site-footer-copyright:not(:first-child) {
+  margin-top: 6px;
+}
+
+// The author block and its links sit above the license line, sharing one
+// centred row that wraps on narrow screens.
+.github-site-footer-author {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--github-fg-default);
+  font-weight: 600;
+}
+
+.github-site-footer-author-label {
+  color: var(--github-fg-muted);
+  font-weight: 400;
+}
+
+.github-site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  a {
+    color: var(--github-fg-muted);
+
+    &:hover {
+      color: var(--github-accent-fg);
+    }
+  }
+}
+
+.github-site-footer-link-static {
+  color: var(--github-fg-muted);
 }
 
 .github-back-to-top {

@@ -1,11 +1,13 @@
+# 部署分支与 EdgeOne Makers 项目设置里的分支保持一致。
 main:
   push:
+    # 1) 校验：lint / 单测 / 集成 / 构建。任何一步失败，后面的部署阶段都不会执行。
     - name: verify-theme
       docker:
         image: node:22.20
       stages:
         - name: install
-          script: npm install --no-audit --no-fund
+          script: npm ci --no-audit --no-fund
         - name: lint
           script: npm run lint
         - name: unit tests
@@ -17,13 +19,73 @@ main:
         - name: build docs
           script: npm run docs:build
 
+    # 2) 通知 EdgeOne Makers 拉取最新提交（EdgeOne 控制台里的 Git 集成构建）。
+    #
+    # CNB 原生不支持 Webhook，导入仓库后必须由仓库自己把 push 事件转发给 EdgeOne，
+    # 否则控制台里的 Git 集成永远不会被触发。hook 地址由 EdgeOne 指定，不要修改。
+    - name: notify-edgeone
+      stages:
+        - name: notify
+          image: cnbcool/webhook
+          settings:
+            urls:
+              - https://api.edgeone.ai/eo/pages/hook/cnb?site=intl
+            method: POST
+            content_type: application/json
+            template: |
+              {
+                "repoName": "{{ CNB_REPO_NAME }}",
+                "repoUrl": "{{ CNB_REPO_URL_HTTPS }}",
+                "branch": "{{ CNB_BRANCH }}",
+                "commit": "{{ CNB_COMMIT_SHORT }}",
+                "commitMessage": "{{ CNB_COMMIT_MESSAGE }}",
+                "committer": "{{ CNB_COMMITTER }}",
+                "event": "{{ CNB_EVENT }}",
+                "buildId": "{{ CNB_BUILD_ID }}",
+                "buildWebUrl": "{{ CNB_BUILD_WEB_URL }}",
+                "buildUser": "{{ CNB_BUILD_USER }}",
+                "pipelineName": "{{ CNB_PIPELINE_NAME }}"
+              }
+
+    # 3) 直传部署：在 CNB 用 Node 22.20 构建，再把静态产物推给 EdgeOne Makers。
+    #
+    # 为什么不依赖 EdgeOne 自己的构建环境：EdgeOne Makers 预装的 Node 最高只到
+    # 22.11.0，而 Vite 8 依赖的 rolldown 原生绑定声明 engines >=22.12.0，
+    # npm 会因此静默跳过这个 optional 依赖，构建阶段直接抛
+    #   Cannot find module '../rolldown-binding...node'
+    # 在本阶段构建可以自由选择 Node 版本，EdgeOne 只负责托管静态文件。
+    #
+    # 需要仓库密钥：EDGEONE_API_TOKEN（EdgeOne Makers → API Token）。
+    # 可选仓库密钥：EDGEONE_PROJECT_NAME（默认 vuepress-theme-github）。
+    # 缺 token 时本阶段自动跳过，不影响其它阶段。
+    - name: deploy-edgeone
+      docker:
+        image: node:22.20
+      stages:
+        - name: install
+          script: npm ci --no-audit --no-fund
+        - name: build docs
+          script: npm run docs:build
+        - name: deploy to EdgeOne Makers
+          script: |
+            if [ -z "$EDGEONE_API_TOKEN" ]; then
+              echo "缺少 EDGEONE_API_TOKEN，跳过 EdgeOne 直传部署。"
+              echo "在仓库密钥中配置 EDGEONE_API_TOKEN 后即可自动部署。"
+              exit 0
+            fi
+            npx --yes edgeone@1 makers deploy docs/.vuepress/dist \
+              -n "${EDGEONE_PROJECT_NAME:-vuepress-theme-github}" \
+              -t "$EDGEONE_API_TOKEN" \
+              -e production \
+              --json
+
   pull_request:
     - name: verify-theme
       docker:
         image: node:22.20
       stages:
         - name: install
-          script: npm install --no-audit --no-fund
+          script: npm ci --no-audit --no-fund
         - name: lint
           script: npm run lint
         - name: unit tests
