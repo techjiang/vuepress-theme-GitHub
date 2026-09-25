@@ -108,6 +108,54 @@ define（Node）
 3. 在客户端通过 `useThemeLocaleData()` 读取它。
 4. 加测试：纯规则写进 `scripts/test.mjs`，会改变生成产物的写进 `scripts/test-build.mjs`。
 
+## 新增一个组件
+
+决定它要不要全局注册，再动手写。
+
+| 类型 | 放哪 | 注册方式 |
+| --- | --- | --- |
+| 内容组件（markdown 里直接用，如 `WCard`） | `src/client/components/vue/` | 加进 `components/index.js` |
+| 布局块（外壳的一部分，如 `GithubNavbar`） | `src/client/components/` | 只在 `page/index.js` 导出，**不**注册全局 |
+| 博客视图 | `src/client/components/blog/` | 只在 `blog/index.js` 导出 |
+| 首页块 | `src/client/components/home/` | 只在 `home/index.js` 导出 |
+
+**为什么布局块不注册全局**：全局注册会覆盖用户自己写的同名组件。`GithubPage` 是现实里
+会撞的名字，主题自己占掉它就等于替用户做了决定。内容组件相反 —— 它们本来就只在 markdown
+里出现，全局注册是让 `<WCard>` 能直接用的唯一方式。
+
+写完之后三件事：
+
+1. 在 `docs/components/` 里补用法，并在 `docs/components/README.md` 的对照表里标明
+   「全局」还是「要 import」。
+2. 纯逻辑抽到 `utils/`，在 `scripts/test.mjs` 里加用例。组件里的模板错误靠 lint 拦。
+3. 若组件会出现在生成页面上（博客视图、首页块），在 `scripts/test-build.mjs` 里断言
+   它渲染出了预期的标记。
+
+## 排查构建问题
+
+构建打印 `success` 不代表没问题：渲染期异常会被 VuePress 吞掉，只有翻全量日志才看得见。
+
+**第一步永远是看日志，不是看退出码。**
+
+```bash
+npm run docs:build 2>&1 | tee /tmp/build.log
+grep -iE "error|warn|not defined|deprecated" /tmp/build.log
+```
+
+按症状对照：
+
+| 症状 | 常见原因 |
+| --- | --- |
+| `Could not resolve '../../lib/node/index.js'` | `lib/` 不存在。先 `npm run build`，或用 `npm run docs:build`（它已经先构建主题） |
+| `window is not defined` | `setup` 期间读了 `window`。挪进 `onMounted` |
+| `el.addEventListener is not a function` | 同上，`useEventListener` 在 SSR 阶段拿到的是 `undefined` |
+| `Hydration ... mismatch` | 服务端与客户端渲染不一致：SSR 吐了空节点再由客户端填（如 TOC），或某个 `ref` 从 `false` 起步、在 `onMounted` 才被纠正 |
+| 标签页 404 但页面确实生成了 | slug 没通过 VuePress 的路径归一化。见下方 `slugify` 规则 |
+| `Cannot find module '../rolldown-binding.*.node'` | Node 版本低于 rolldown 绑定的要求，npm 静默跳过了 optionalDependency。`scripts/ensure-rolldown-binding.mjs` 会补齐，或把 Node 升到 22.12+ |
+
+定位到具体改动后，优先给对应的纯函数补一条单测 —— 这类问题几乎都能收敛成一个可测的
+规则。
+
 ## 风格
 
 - 纯函数放在 `utils/`，只接受普通参数，因此不需要浏览器就能测试。测试套件大多指向这里。

@@ -180,3 +180,4 @@ npm run docs:build      # → docs/.vuepress/dist
 - [组件](/components/) —— 组件库
 - [测试](/guide/testing.md) —— 四层测试
 - [开发文档](/guide/development.md) —— 主题内部是怎么搭起来的
+- [发版](/guide/releasing.md) —— 版本增量规则与发布前验证

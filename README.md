@@ -1,15 +1,23 @@
 <div align="center">
   <img src="./docs/.vuepress/public/images/logo-favicon.png" alt="vuepress-theme-GitHub logo" width="96" height="96" />
   <h1>vuepress-theme-GitHub</h1>
+  <p>一个仿 GitHub 风格的 VuePress 2 主题 —— 文档站、博客与组件库，完全独立实现</p>
   <p>
-    <a href="https://www.npmjs.com/package/vuepress-theme-github"><img src="https://img.shields.io/badge/npm-vuepress--theme--github-cb3837" alt="npm" /></a>
+    <img src="https://img.shields.io/badge/version-1.2.0-cb3837" alt="version" />
+    <img src="https://img.shields.io/badge/node-%3E%3D22.11.0-3fb950" alt="node" />
+    <img src="https://img.shields.io/badge/vuepress-2.0.0--rc.31-0969da" alt="vuepress" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
   </p>
 </div>
 
-一个仿 GitHub 风格的 VuePress 2 主题。文档站看起来就像一个 GitHub 仓库：仓库式头部、
-文件树侧边栏、Readme 正文、右侧页内目录 —— 另外还内置博客、frontmatter 驱动的首页
-和一套轻量组件库。
+文档站看起来就像一个 GitHub 仓库：仓库式头部、文件树侧边栏、Readme 正文、右侧页内目录
+—— 另外还内置博客、frontmatter 驱动的首页和一套轻量组件库。
+
+<div align="center">
+
+[快速开始](#安装) · [配置项](#配置项) · [文档索引](#文档索引) · [更新日志](./CHANGELOG.md) · [部署](#部署)
+
+</div>
 
 ## 架构
 
@@ -217,11 +225,12 @@ npm run docs:build
 的构建命令是裸的 `vuepress build docs`，会因为找不到主题而失败（`Could not resolve
 '../../lib/node/index.js'`）—— 请改成 `npm run docs:build`，或在前面加上 `npm run build`。
 
-Node 请用 **22.18 或更新**。这是 VuePress `2.0.0-rc.31` 声明的下限，而传递依赖
-（Vite 8、`@vueuse/core`）实际要求更高。更旧的运行时会在 `npm install` 阶段就失败，
-主题根本来不及构建。
+Node 请用 **22.11.0 或更新**（`package.json` 的 `engines` 声明），CI 使用
+`node:22.20`。下限之所以是 `22.11.0` 而不是 VuePress 自己声明的 `22.18.0`，是为了覆盖
+EdgeOne Makers 预装 Node 的上限；Vite 8 依赖的 rolldown 原生绑定在这类更早的 Node 上
+会被 npm 静默跳过，主题的 `scripts/ensure-rolldown-binding.mjs` 会把它补回来。
 
-> 部署包含主题的那个分支。本仓库的 `main` 分支现在是完整项目，直接部署 `main` 即可。
+> 本仓库的 `main` 分支是完整项目，直接部署 `main` 即可。
 > 若宿主报 `CNB not authorized`，说明宿主没有本仓库的读取权限 —— 用 token 连接，或把
 > 仓库设为公开。
 
@@ -276,17 +285,31 @@ theme: githubTheme({
 
 ## 文档索引
 
+**上手**
+
 | 页面 | 内容 |
 | --- | --- |
 | [指南](./docs/guide/README.md) | 总览与架构 |
 | [快速开始](./docs/guide/getting-started.md) | 安装与配置 |
 | [使用文档](./docs/guide/usage.md) | 从第一页到成品站点的完整走查 |
+
+**参考**
+
+| 页面 | 内容 |
+| --- | --- |
 | [配置参考](./docs/guide/configuration.md) | 全部选项与类型 |
+| [组件](./docs/components/README.md) | 组件库与「哪些全局、哪些要 import」 |
 | [博客](./docs/guide/blog.md) | 文章、标签、归档、分页 |
 | [搜索](./docs/guide/search.md) | 本地搜索索引与其选项 |
 | [多语言](./docs/guide/i18n.md) | 多语言站点与文案 |
+
+**运维与开发**
+
+| 页面 | 内容 |
+| --- | --- |
 | [部署](./docs/guide/deployment.md) | 静态托管与常见失败 |
-| [开发文档](./docs/guide/development.md) | 主题内部是怎么搭起来的 |
+| [发版](./docs/guide/releasing.md) | 版本增量规则、发布前验证、打包实测 |
+| [开发文档](./docs/guide/development.md) | 主题内部构造、新增组件、排查构建问题 |
 | [测试](./docs/guide/testing.md) | 四层测试与 fixture 站点 |
 | [更新日志](./CHANGELOG.md) | 各版本变更 |
 

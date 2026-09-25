@@ -24,6 +24,7 @@
 - [部署](/guide/deployment.md) —— 静态托管与常见失败
 - [开发文档](/guide/development.md) —— 主题内部是怎么搭起来的
 - [测试](/guide/testing.md) —— 四层测试与 fixture 站点
+- [发版](/guide/releasing.md) —— 版本增量规则与发布前验证
 
 ## 架构
 

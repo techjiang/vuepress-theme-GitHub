@@ -7,6 +7,7 @@
  * Run with `npm test`.
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { slugify } from '../src/node/utils/slugify.js'
 import {
   collidesWith,
@@ -288,6 +289,29 @@ test('heading numbers are derived from the outline, never written by hand', () =
   ])
   eq(deep[2].number, '')
   eq(numberHeaders([]), [])
+})
+
+test('the published tarball ships every file the install scripts need', () => {
+  // The `files` allowlist decides what a consumer downloads. A script that
+  // `postinstall` / `build` runs but that is *not* in the list produces a
+  // package that fails to install — the error only shows up outside the repo,
+  // on a fresh consumer, which is exactly where nobody looks during release.
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const allowed = manifest.files ?? []
+  const covers = (file) =>
+    allowed.some((entry) => file === entry || file.startsWith(entry.replace(/\/*$/u, '/')))
+
+  // Only `postinstall` runs inside a *consumer's* install — `build` is a
+  // repo-local script, so its helpers are not expected to ship.
+  const commands = [manifest.scripts?.postinstall].filter(Boolean)
+  const referenced = commands
+    .flatMap((command) => [...command.matchAll(/scripts\/[\w.-]+\.mjs/gu)].map((match) => match[0]))
+    .filter((file, index, all) => all.indexOf(file) === index)
+
+  ok(referenced.length > 0, 'expected postinstall to reference something under scripts/')
+  for (const file of referenced) {
+    ok(covers(file), `${file} runs on install/build but is not listed in package.json "files"`)
+  }
 })
 
 for (const [name, fn] of cases) {
