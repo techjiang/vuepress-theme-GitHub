@@ -116,7 +116,7 @@ test('the blog index is paginated and every page is reachable', () => {
 
 test('the nested locale keeps its own posts and its own blog routes', () => {
   const titles = postTitles(page('/zh/blog/'))
-  assert.deepEqual(titles, ['中文文章二', '中文文章一'])
+  assert.deepEqual(titles, ['中文文章三', '中文文章二', '中文文章一'])
   assert.ok(!titles.some((title) => title.startsWith('English')), `leaked an English post: ${titles}`)
 })
 
@@ -162,7 +162,8 @@ test('every tag archive lists exactly the posts that carry the tag', () => {
   // `shared` is on three English posts and the page size is two, newest first.
   assert.deepEqual(postTitles(page('/blog/tags/shared/')), ['English two tags', 'English gamma'])
   assert.deepEqual(postTitles(page('/blog/tags/shared/page/2/')), ['English alpha'])
-  assert.deepEqual(postTitles(page('/zh/blog/tags/shared/')), ['中文文章一'])
+  // `shared` is on two Chinese posts now, and the page size is two.
+  assert.deepEqual(postTitles(page('/zh/blog/tags/shared/')), ['中文文章三', '中文文章一'])
   assert.deepEqual(postTitles(page('/zh/blog/tags/c-2ead0510/')), ['中文文章二'])
 })
 
@@ -368,6 +369,94 @@ test('numbered steps count up in the server rendered markup', () => {
     markers,
     ['1', '2', '3', '4'],
     `the rendered step numbers are wrong: ${markers.join(', ')}`,
+  )
+})
+
+
+test('every generated blog page has a description of its own', () => {
+  // They used to fall back to the site description, so `/blog/`, every tag page
+  // and the archives advertised the same sentence to a crawler and to every
+  // link preview — a dozen URLs with one description.
+  const descriptions = new Map()
+
+  for (const route of ['/blog/', '/blog/tags/', '/blog/archives/', '/blog/tags/shared/']) {
+    const html = page(route)
+    const description = html.match(/<meta name="description" content="([^"]*)"/u)?.[1]
+
+    assert.ok(description, `no description on ${route}`)
+    descriptions.set(route, description)
+  }
+
+  assert.equal(
+    new Set(descriptions.values()).size,
+    descriptions.size,
+    `two generated pages share a description: ${JSON.stringify([...descriptions])}`,
+  )
+})
+
+test('generated blog pages carry seo tags, not just the markdown ones', () => {
+  // `@vuepress/plugin-seo` walks `app.pages` in its own `onInitialized`, which
+  // ran *before* the theme generated the blog pages — so those pages had no
+  // OGP and no JSON-LD at all, while every markdown page had both.
+  for (const route of ['/blog/', '/blog/tags/', '/blog/archives/']) {
+    const html = page(route)
+
+    assert.ok(/property="og:title"/u.test(html), `no og:title on ${route}`)
+    assert.ok(/property="og:description"/u.test(html), `no og:description on ${route}`)
+    assert.ok(/application\/ld\+json/u.test(html), `no JSON-LD on ${route}`)
+  }
+})
+
+test('the feed carries posts, not the whole documentation site', () => {
+  // The plugin's default filter is "every page that is not the landing page",
+  // so a subscriber got the entire guide tree in reverse commit order.
+  const rss = readFileSync(resolve(dist, 'rss.xml'), 'utf8')
+  // Item links only: the channel itself carries a `<link>` to the site root,
+  // which is not an item and must not be read as one.
+  const links = [...rss.matchAll(/<item>[\s\S]*?<link>(https?:[^<]+)<\/link>/gu)].map((match) =>
+    match[1].replace(/^https?:\/\/[^/]+/u, ''),
+  )
+
+  assert.ok(links.length > 0, 'the build generated no feed items')
+  assert.ok(
+    links.every((link) => link.startsWith('/posts/')),
+    `the feed carries a non-post page: ${links.filter((link) => !link.startsWith('/posts/'))}`,
+  )
+
+  // Newest first, which is the order a reader expects from a feed.
+  const published = [...rss.matchAll(/<pubDate>([^<]+)<\/pubDate>/gu)].map((match) =>
+    Date.parse(match[1]),
+  )
+  assert.deepEqual(
+    published,
+    [...published].sort((a, b) => b - a),
+    'the feed items must be sorted newest first',
+  )
+})
+
+test('a locale feed carries only that locale\'s posts', () => {
+  const rss = readFileSync(resolve(dist, 'zh', 'rss.xml'), 'utf8')
+  const links = [...rss.matchAll(/<item>[\s\S]*?<link>(https?:[^<]+)<\/link>/gu)].map((match) =>
+    match[1].replace(/^https?:\/\/[^/]+/u, ''),
+  )
+
+  assert.ok(links.length > 0, 'the zh feed is empty')
+  assert.ok(
+    links.every((link) => link.startsWith('/zh/posts/')),
+    `the zh feed leaked another locale: ${links.filter((link) => !link.startsWith('/zh/posts/'))}`,
+  )
+})
+
+test('a post links to related posts from its own locale only', () => {
+  // `shared` exists in both locales. The English `alpha` shares it with the
+  // English `gamma` *and* with both Chinese posts; the related block has to keep
+  // the Chinese ones out, or a reader is sent to an article they cannot read.
+  const html = readFileSync(resolve(dist, 'posts/alpha.html'), 'utf8')
+
+  assert.ok(/github-related-title/u.test(html), 'the related block was not rendered')
+  assert.ok(
+    !/href="\/zh\/posts\//u.test(html),
+    'the related block linked to a post of another locale',
   )
 })
 

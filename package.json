@@ -1,6 +1,6 @@
 {
   "name": "vuepress-theme-github",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "一个仿 GitHub 风格的 VuePress 2 主题：文档站、博客与组件库，基于 GitHub Primer 构建，完全独立实现。",
   "keywords": [
     "vuepress",
@@ -42,7 +42,8 @@
     "docs:dev": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs && vuepress dev docs",
     "docs:build": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs && vuepress build docs",
     "prepublishOnly": "npm run clean && npm run build",
-    "postinstall": "node -e \"const {existsSync}=require('fs');if(existsSync('scripts/ensure-rolldown-binding.mjs'))require('child_process').execFileSync(process.execPath,['scripts/ensure-rolldown-binding.mjs'],{stdio:'inherit'})\""
+    "postinstall": "node -e \"const {existsSync}=require('fs');if(existsSync('scripts/ensure-rolldown-binding.mjs'))require('child_process').execFileSync(process.execPath,['scripts/ensure-rolldown-binding.mjs'],{stdio:'inherit'})\"",
+    "prepare": "node scripts/build.mjs"
   },
   "engines": {
     "node": ">=22.11.0"

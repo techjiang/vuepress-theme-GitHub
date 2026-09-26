@@ -17,7 +17,7 @@ export default defineUserConfig({
   },
   theme: githubTheme({
     hostname: 'https://example.com',
-    themePlugins: { shiki: false, prismjs: false, feed: false, sitemap: false, seo: false },
+    themePlugins: { shiki: false, prismjs: false },
     navbar: [{ text: 'Blog', link: '/blog/' }],
     sidebar: { '/guide/': ['/guide/README.md', '/guide/long.md', '/guide/components.md'] },
     blog: { perPage: 2 },

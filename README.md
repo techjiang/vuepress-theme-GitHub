@@ -3,7 +3,7 @@
   <h1>vuepress-theme-GitHub</h1>
   <p>一个仿 GitHub 风格的 VuePress 2 主题 —— 文档站、博客与组件库，完全独立实现</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.5.0-cb3837" alt="version" />
+    <img src="https://img.shields.io/badge/version-1.6.0-cb3837" alt="version" />
     <img src="https://img.shields.io/badge/node-%3E%3D22.11.0-3fb950" alt="node" />
     <img src="https://img.shields.io/badge/vuepress-2.0.0--rc.31-0969da" alt="vuepress" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
@@ -59,7 +59,10 @@ scripts/                          构建、清理，以及三套测试
   代码围栏，不必嵌 HTML
 - **Readme 排版** — 标题下划线、条纹表格、任务列表、`kbd`、`details`
 - **代码块** — 右上角语言标签、右下角一键复制，有没有代码高亮器都能用
-- **阅读体验** — 顶部阅读进度条（滚动不触发重渲染）、页内目录编号、预估阅读时间与字数
+- **阅读体验** — 顶部阅读进度条（滚动不触发重渲染）、页内目录编号、预估阅读时间与字数、
+  文章末尾的**相关文章**（按共享标签排序，只在本语言内匹配）
+- **订阅与分享** — 生成 RSS / Atom / JSON feed（只含文章、按日期倒序），每个页面带
+  OGP、JSON-LD 与 canonical URL
 - **页脚** — 编辑链接（识别 GitHub / GitLab / Gitee / Bitbucket / CNB）、更新时间、
   贡献者（头像 + 名称，平台不提供头像时用首字母占位）
 - **作者信息** — 主题选项 `author` 声明一次，全站页脚与首页复用；也可用 `WAuthor` 组件单页排版
@@ -141,6 +144,7 @@ export default defineUserConfig({
 | `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
 | `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
 | `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
+| `relatedPosts` | `boolean \| object` | `{ title, limit: 3, tagWeight: 2 }` | 文章末尾的相关文章；`false` 关闭 |
 | `tocTitle` | `string` | `On this page` | 页内目录上方的标题 |
 | `skipToContent` | `string` | `Skip to content` | skip link 文案 |
 | `toggleSidebar` | `string` | `Toggle sidebar` | 导航开关与移动端抽屉的文案 |
@@ -170,6 +174,18 @@ export default defineUserConfig({
 | `blog.readingTime` | `string` | `:minutes min read` | 日期后的阅读时间文案，`:minutes` 会被替换 |
 | `blog.words` | `string` | `:words words` | 阅读时间旁的字数文案，`:words` 会被替换；不设则不显示 |
 
+### 相关文章
+
+按文章**共享的标签数**排序，同一篇文章里最多显示 `limit` 篇。只在同一 locale 内匹配 ——
+标签名不是 locale，`shared` 在 `posts/` 与 `zh/posts/` 可以指两件不同的事。
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `relatedPosts` | `boolean \| object` | `{}` | `false` 关闭整个区块 |
+| `relatedPosts.title` | `string` | `Related posts` | 区块标题 |
+| `relatedPosts.limit` | `number` | `3` | 最多几篇 |
+| `relatedPosts.tagWeight` | `number` | `2` | 每个共享标签的分值 |
+
 ### 插件
 
 `themePlugins` 用来开关内置行为插件，或透传选项。
@@ -184,6 +200,16 @@ themePlugins: {
 可用键：`activeHeaderLinks`、`autoFrontmatter`、`backToTop`、`catalog`、`copyCode`、
 `feed`、`git`、`linksCheck`、`mediumZoom`、`nprogress`、`prismjs`、`seo`、`shiki`、
 `sitemap`。
+
+设了 `hostname` 就会生成 SEO 标签、`sitemap.xml` 与 `rss.xml`。订阅源只包含
+`blog.postsDir` 下的文章（按置顶与日期排序），而不是整个文档站；需要 Atom 或 JSON 格式
+时显式打开：
+
+```js
+themePlugins: {
+  feed: { rss: true, atom: true, json: true },
+}
+```
 
 ## Frontmatter
 
@@ -212,7 +238,7 @@ npm test             # 纯函数单测
 npm run test:build   # 构建 fixture 站点并断言产物
 npm run test:browser # 在 Chromium 中实跑构建产物
 npm run test:all     # 以上四层按序全跑
-                     # 当前：单元 26 / 集成 26 / 浏览器 28
+                     # 当前：单元 28 / 集成 31 / 浏览器 30
 npm run docs:dev     # 构建主题，然后启动文档站 dev server
 npm run docs:build   # 构建主题，然后构建文档站
 ```

@@ -40,6 +40,28 @@ const warnAboutCollidingPostsDirs = (localeOptions) => {
 }
 
 /**
+ * Generate the blog presentation pages, as a plugin.
+ *
+ * Wrapped in a plugin rather than called from the theme's own `onInitialized`
+ * so it runs *before* the plugins that snapshot `app.pages` — see the comment
+ * where it is registered.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ */
+const blogPagesPlugin = (localeOptions) => ({
+  name: 'vuepress-theme-github:blog-pages',
+
+  onInitialized: async (app) => {
+    // Every locale with a blog enabled generates its own listing, tag pages and
+    // archives; the root locale is the one that also defines the client payload,
+    // because that payload is shared by all locales.
+    for (const options of Object.values(localeOptions.locales)) {
+      await createBlogPages(app, options)
+    }
+  },
+})
+
+/**
  * The GitHub-style VuePress theme.
  *
  * Fully standalone: it does not extend `@vuepress/theme-default`, so the whole
@@ -78,19 +100,27 @@ export const githubTheme = (options = {}) => {
       page.routeMeta.title = page.title
     },
 
-    onInitialized: async (app) => {
+    onInitialized: () => {
       warnAboutCollidingPostsDirs(localeOptions)
-
-      // Every locale with a blog enabled generates its own listing, tag pages
-      // and archives; the root locale is the one that also defines the client
-      // payload, because that payload is shared by all locales.
-      for (const options of Object.values(localeOptions.locales)) {
-        await createBlogPages(app, options)
-      }
     },
 
     define: (app) => defineBlogData(app, localeOptions),
 
-    plugins: resolveThemePlugins(localeOptions),
+    plugins: [
+      // The generated blog pages have to exist before any plugin that snapshots
+      // `app.pages` in its own `onInitialized` runs. `@vuepress/plugin-seo`,
+      // `-sitemap` and `-feed` all do exactly that, and VuePress calls the hooks
+      // in plugin registration order — with the theme object itself registered
+      // *after* its own `plugins`, generating the pages from the theme's
+      // `onInitialized` meant those three had already taken their snapshot. The
+      // symptom is silent: `/blog/`, every tag page and the archives were
+      // missing their OGP / JSON-LD tags and every feed item.
+      //
+      // Registering the generation as the first plugin puts it at the front of
+      // the queue, so the snapshotting plugins see the same page list the theme
+      // does. Nothing else about the ordering changes.
+      blogPagesPlugin(localeOptions),
+      ...resolveThemePlugins(localeOptions),
+    ],
   }
 }

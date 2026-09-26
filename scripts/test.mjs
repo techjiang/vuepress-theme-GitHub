@@ -18,6 +18,9 @@ import {
   toTimestamp,
 } from '../src/node/utils/collectPosts.js'
 import { localeOf, resolveTagPath } from '../src/client/utils/localeOf.js'
+import { relatedScore } from '../src/client/utils/relatedPosts.js'
+import { feedLocales } from '../src/node/utils/resolveThemePlugins.js'
+import { blogDescription } from '../src/node/utils/createBlogPages.js'
 import { buildHeaderTree } from '../src/client/utils/buildHeaderTree.js'
 import { numberHeaders } from '../src/client/utils/numberHeaders.js'
 import { resolveHref } from '../src/client/utils/resolveHref.js'
@@ -544,6 +547,85 @@ test('a component body keeps the indentation inside its code fence', () => {
   // A one line fence, and one with no body indent at all.
   eq(dedentBody('plain'), 'plain')
   eq(dedentBody('\n    a\n    b\n'), '\na\nb\n')
+})
+
+test('related posts rank by shared tags and ignore the rest', () => {
+  // Two shared tags beat one, whatever order the candidate lists them in.
+  ok(
+    relatedScore(['a', 'b'], ['b', 'a', 'c']) > relatedScore(['a'], ['a', 'c', 'd']),
+    'a post sharing two tags must outrank one sharing a single tag',
+  )
+
+  eq(relatedScore(['a'], ['b', 'c']), 0, 'disjoint posts are not related at all')
+  eq(relatedScore([], ['a']), 0, 'a post with no tags can never have a relative')
+  eq(relatedScore(['a'], []), 0, 'a candidate with no tags is never related')
+
+  // `tagWeight` scales the whole score, and an unusable value falls back rather
+  // than producing `NaN` — a `NaN` comparator silently leaves the list unsorted.
+  eq(relatedScore(['a'], ['a'], 5), 5)
+  eq(relatedScore(['a'], ['a'], 0), 2, 'a zero weight must not erase the score')
+  eq(relatedScore(['a'], ['a'], 'x'), 2, 'a non numeric weight must fall back')
+
+  // A tag is compared by name, so case matters: `Shared` and `shared` are two
+  // tags on purpose (that is also how the archives treat them).
+  eq(relatedScore(['shared'], ['Shared']), 0)
+})
+
+
+test('a generated listing gets a description of its own', () => {
+  // Every one of these pages used to fall back to the *site* description, so a
+  // dozen URLs advertised the same sentence to a crawler.
+  const tag = blogDescription('release', 'Blog')
+  const archives = blogDescription('Archives', 'Blog')
+
+  ok(tag !== archives, 'two listings must not share a description')
+  eq(tag, 'release - Blog')
+
+  // The index is titled after the blog itself, so appending it would read
+  // `Blog - Blog`; its own intro is the only useful thing to add.
+  eq(blogDescription('Blog', 'Blog', 'Notes on the theme.'), 'Blog - Notes on the theme.')
+  eq(blogDescription('Blog', 'Blog'), 'Blog', 'no intro: the title alone, never `Blog - Blog`')
+  eq(blogDescription('Blog', 'Blog', ''), 'Blog')
+})
+
+
+
+test('the feed table has an entry for every declared locale', () => {
+  // `@vuepress/plugin-feed` iterates its own `locales` table to decide which
+  // locales get a feed file, and it treats the table as an *overlay*: an entry
+  // only carries the formats it turns on and inherits nothing from the top
+  // level. A site that opens RSS for the whole site and then declares a locale
+  // shell therefore ends up with a feed for the default locale and nothing for
+  // the others — silently, because "no formats requested" is a normal state for
+  // the plugin, not an error. This is a live bug: the theme's own documentation
+  // site never saw it (it declares no extra locales) while the fixture did.
+  const localeOptions = {
+    locales: {
+      '/': { title: 'A' },
+      '/zh/': { title: 'B' },
+    },
+  }
+
+  const entries = feedLocales(localeOptions, { rss: true })
+
+  eq(Object.keys(entries).sort().join(','), '/,/zh/', 'one entry per declared locale')
+  for (const [localePath, entry] of Object.entries(entries)) {
+    eq(entry.rss, true, `${localePath} must inherit the site-wide formats`)
+  }
+
+  // An explicit per-locale switch is not overwritten by the site-wide default,
+  // and a format nobody asked for stays off.
+  const overridden = feedLocales(localeOptions, {
+    atom: true,
+    locales: { '/zh/': { atom: false, rss: true } },
+  })
+  eq(overridden['/zh/'].atom, false, 'an explicit per-locale switch wins')
+  eq(overridden['/zh/'].rss, true)
+  eq(overridden['/zh/'].json, undefined, 'a format nobody asked for stays off')
+
+  // `locales` is not a format switch: copying it into the entries would make the
+  // plugin look up `preservedElements` on an entry that is not a locale table.
+  ok(!('locales' in entries['/']), 'the nested `locales` key must not be copied down')
 })
 
 for (const [name, fn] of cases) {
