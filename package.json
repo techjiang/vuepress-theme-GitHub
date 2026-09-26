@@ -42,7 +42,8 @@
     "docs:dev": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs && vuepress dev docs",
     "docs:build": "node scripts/ensure-rolldown-binding.mjs && node scripts/build.mjs && vuepress build docs",
     "prepublishOnly": "npm run clean && npm run build",
-    "postinstall": "node -e \"const {existsSync}=require('fs');if(existsSync('scripts/ensure-rolldown-binding.mjs'))require('child_process').execFileSync(process.execPath,['scripts/ensure-rolldown-binding.mjs'],{stdio:'inherit'})\""
+    "postinstall": "node -e \"const {existsSync}=require('fs');if(existsSync('scripts/ensure-rolldown-binding.mjs'))require('child_process').execFileSync(process.execPath,['scripts/ensure-rolldown-binding.mjs'],{stdio:'inherit'})\"",
+    "prepare": "node scripts/build.mjs"
   },
   "engines": {
     "node": ">=22.11.0"

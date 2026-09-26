@@ -19,6 +19,7 @@ import {
 } from '../src/node/utils/collectPosts.js'
 import { localeOf, resolveTagPath } from '../src/client/utils/localeOf.js'
 import { relatedScore } from '../src/client/utils/relatedPosts.js'
+import { feedLocales } from '../src/node/utils/resolveThemePlugins.js'
 import { blogDescription } from '../src/node/utils/createBlogPages.js'
 import { buildHeaderTree } from '../src/client/utils/buildHeaderTree.js'
 import { numberHeaders } from '../src/client/utils/numberHeaders.js'
@@ -587,6 +588,45 @@ test('a generated listing gets a description of its own', () => {
   eq(blogDescription('Blog', 'Blog', ''), 'Blog')
 })
 
+
+
+test('the feed table has an entry for every declared locale', () => {
+  // `@vuepress/plugin-feed` iterates its own `locales` table to decide which
+  // locales get a feed file, and it treats the table as an *overlay*: an entry
+  // only carries the formats it turns on and inherits nothing from the top
+  // level. A site that opens RSS for the whole site and then declares a locale
+  // shell therefore ends up with a feed for the default locale and nothing for
+  // the others — silently, because "no formats requested" is a normal state for
+  // the plugin, not an error. This is a live bug: the theme's own documentation
+  // site never saw it (it declares no extra locales) while the fixture did.
+  const localeOptions = {
+    locales: {
+      '/': { title: 'A' },
+      '/zh/': { title: 'B' },
+    },
+  }
+
+  const entries = feedLocales(localeOptions, { rss: true })
+
+  eq(Object.keys(entries).sort().join(','), '/,/zh/', 'one entry per declared locale')
+  for (const [localePath, entry] of Object.entries(entries)) {
+    eq(entry.rss, true, `${localePath} must inherit the site-wide formats`)
+  }
+
+  // An explicit per-locale switch is not overwritten by the site-wide default,
+  // and a format nobody asked for stays off.
+  const overridden = feedLocales(localeOptions, {
+    atom: true,
+    locales: { '/zh/': { atom: false, rss: true } },
+  })
+  eq(overridden['/zh/'].atom, false, 'an explicit per-locale switch wins')
+  eq(overridden['/zh/'].rss, true)
+  eq(overridden['/zh/'].json, undefined, 'a format nobody asked for stays off')
+
+  // `locales` is not a format switch: copying it into the entries would make the
+  // plugin look up `preservedElements` on an entry that is not a locale table.
+  ok(!('locales' in entries['/']), 'the nested `locales` key must not be copied down')
+})
 
 for (const [name, fn] of cases) {
   try {

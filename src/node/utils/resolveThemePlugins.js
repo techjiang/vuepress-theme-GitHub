@@ -31,12 +31,19 @@ const asOptions = (value) => (isPlainObject(value) ? value : {})
  * @param {Record<string, any>} localeOptions resolved locale options
  * @param {Record<string, any> | undefined} feed `themePlugins.feed`
  */
-const feedLocales = (localeOptions, feed) => {
+export const feedLocales = (localeOptions, feed) => {
   const configured = isPlainObject(feed) ? { ...feed } : {}
   const explicit = configured.locales
 
   delete configured.locales
 
+  // Only the format switches belong here. The plugin resolves each entry's
+  // `hostname` itself — it applies the site-wide value *after* spreading the
+  // locale entry — so an entry that repeats the formats but not the hostname is
+  // correct, and adding one would just go stale if the two ever diverge. What
+  // must hold is that an entry exists for every locale the site declares: the
+  // plugin iterates its own `locales` table, and a missing entry is a locale
+  // whose feed is never written, silently.
   return Object.fromEntries(
     Object.keys(localeOptions.locales ?? {}).map((localePath) => [
       localePath,

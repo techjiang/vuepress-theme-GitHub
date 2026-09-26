@@ -73,9 +73,50 @@
 - fixture 站点打开了 seo / sitemap / feed，并新增一篇与现有中文文章共享标签的文章，
   以及一篇相关文章可见的英文用例 —— 这三类问题只有真去读产物才看得见。
 
+### 修复（第二轮：打包与安装）
+
+- **`vuepress-theme-github/client` 这个入口在消费者站点里解析不了。**
+  `src/client/components/page/index.js` 的 14 个导出全部写成 `'./GithubXxx.vue'`，而
+  那些 `.vue` 文件在**上一级目录** `src/client/components/`。仓库里没有任何一条路径会
+  解析到它们：`npm run build` 只是把 `src/` 原样拷成 `lib/`（不解析 import），ESLint
+  只做语法分析，主题自己的 layouts 直接 import 相邻的 `.vue` 文件。于是打包发布后，
+  消费者只要用了文档里教的那一行：
+
+  ```
+  import { GithubPostList, usePosts } from 'vuepress-theme-github/client'
+  → [UNRESOLVED_IMPORT] Could not resolve './GithubNavbar.vue' in
+       node_modules/vuepress-theme-github/lib/client/components/page/index.js
+  ```
+
+  `GithubPostList`、`GithubPagination`、`GithubTagIndexLayout`、`usePosts` 等全部受影响，
+  也就是 `docs/guide/blog.md` 与 `docs/components/README.md` 教的手写列表、手写分页
+  用法装到消费者站点里构建不过。14 条路径已改为 `../GithubXxx.vue`。
+- **从 Git 安装会得到装不起来的包。** `npm install git+https://.../vuepress-theme-GitHub.git`
+  时 npm 只执行仓库里的 `prepare`，而本仓库只有 `prepublishOnly` —— 消费者拿到的是
+  `src/`，没有 `lib/`，而 `main` / `exports` 全部指向 `./lib/...`。安装过程本身成功、
+  无报错，之后每一次 import 都失败。已补 `prepare: node scripts/build.mjs`（与
+  `prepublishOnly` 同一条构建，重复执行无害）。
+
+  这两条都不是回归，而是**与 1.5.0 同一时期、同样只在包外才看得见**的缺陷：它们只在
+  消费者侧或 Git 安装路径上成立，仓库内所有测试跑的都是主题自身，所以此前一直是绿的。
+  集成层的 barrel 图断言与「装完自检」脚本已随这一版一起进来，反向验证过会变红。
+
+### 修复（第三轮：打包发行前复查）
+
+- **多语言站点的非默认语言订阅源静默消失。** `@vuepress/plugin-feed` 把
+  `locales` 当作**覆盖表**：某个 locale 的条目只带它自己打开的格式，不从顶层继承。
+  `1.6.0` 已经让每个 locale 都带上站点级开关，但**只有当站点在主题选项里声明过
+  `locales` 时才成立** —— 一个只声明了根语言、其余语言靠 VuePress 的 `locales` 提供的
+  站点，表里会缺条目，那些语言的 feed 一个文件都不产出，日志里只有一行 `added N pages
+  in locale /`，没有报错、没有警告。本轮补齐并加了单测，反向验证会红。
+
+  一并说明两处**不是** bug 的地方，避免被误当成回归：生成的条目里不带 `hostname`
+  是正确的（插件在展开 locale 条目**之后**才应用站点级 `hostname`），带的格式开关
+  也不会覆盖站点级默认值；这两点都在单测里写成了断言，而不是靠注释约定。
+
 ### 测试
 
-- 单元 27（新增 `relatedScore` 的排序与退化用例）、集成 31（新增生成页描述唯一性、
+- 单元 29（新增 `relatedScore` 的排序与退化用例、feed locale 表覆盖性）、集成 31（新增生成页描述唯一性、
   生成页 SEO 标签、feed 只含文章且按日期倒序、locale feed 不越界、相关文章不跨 locale）、
   浏览器 30（新增相关文章块的渲染、数量上限、导航与「文档页没有该块」），全部通过。
 
@@ -279,9 +320,9 @@
   `prefers-reduced-motion` 兜底。
 - 四层测试：ESLint、纯函数单测、fixture 站点集成测试、Chromium 实跑。
 
+[Unreleased]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.6.0...HEAD
 [1.6.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.5.0...v1.6.0
 [1.5.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.2.0...v1.5.0
-[Unreleased]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.6.0...HEAD
 [1.2.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.1.0...v1.2.0
 [1.1.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.0.0...v1.1.0
 [1.0.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/tags/v1.0.0
