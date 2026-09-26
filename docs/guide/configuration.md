@@ -6,7 +6,7 @@
 
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `hostname` | `string` | `null` | 站点域名。启用 SEO、sitemap 与 RSS |
+| `hostname` | `string` | `null` | 站点域名。启用 SEO、sitemap、canonical 与 RSS |
 | `logo` | `string` | `null` | 导航栏 logo |
 | `logoDark` | `string` | `null` | 深色模式下的 logo |
 | `repo` | `string` | `null` | 仓库地址，用于仓库按钮与编辑链接 |
@@ -30,6 +30,7 @@
 | `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
 | `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
 | `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
+| `relatedPosts` | `boolean \| object` | `{ limit: 3 }` | 文章末尾的相关文章，见[博客](/guide/blog.md#相关文章) |
 | `footer` | `object` | `null` | 站点页脚：`{ message, copyright }` |
 | `author` | `object` | `null` | 作者信息，见下方「作者选项」 |
 | `search` | `boolean \| object` | `true` | 本地搜索，见[搜索](/guide/search.md) |
@@ -60,6 +61,9 @@
 | `authorLabel` | `string` | `Author` | 页脚里作者名称前面的标签 |
 | `blog.*` | `object` | 见[博客](/guide/blog.md) | 博客各处的标题与文案 |
 | `blog.words` | `string` | `:words words` | 阅读时间旁的字数文案；不设则不显示 |
+| `searchPlaceholder` | `string` | `Search` | 搜索框的占位文案（转发给搜索插件） |
+| `searchEmpty` | `string` | `No results found` | 搜索无结果时的提示（转发给搜索插件） |
+| `relatedPosts.title` | `string` | `Related posts` | 相关文章块的标题 |
 
 ## 作者选项
 

@@ -39,6 +39,11 @@ export const DEFAULT_LOCALE_DATA = {
   ],
   noDatedPosts: 'No dated posts yet.',
   paginationLabel: 'Pagination',
+  relatedPosts: {
+    title: 'Related posts',
+    limit: 3,
+    tagWeight: 2,
+  },
   breadcrumbLabel: 'Breadcrumb',
   codeBlockLabel: 'Copy code',
   codeBlockCopied: 'Copied',
@@ -101,6 +106,10 @@ const DEFAULT_LOCALE_OPTIONS = {
     perPage: 12,
     pagination: true,
   },
+
+  // `false` removes the block from every article, `{ title, limit, tagWeight }`
+  // tunes it. The default object is what the component reads for its labels.
+  relatedPosts: { ...DEFAULT_LOCALE_DATA.relatedPosts },
 
   footer: null,
   locales: {},

@@ -20,6 +20,15 @@ theme: githubTheme({
 
 `search: false` 会移除索引与搜索框。
 
+界面文案走顶层选项（会转发给插件，显式的 `search.locales` 仍然优先）：
+
+```js
+theme: githubTheme({
+  searchPlaceholder: '搜索文档',
+  searchEmpty: '没有找到结果',
+})
+```
+
 ## 工作原理
 
 `@vuepress/plugin-slimsearch` 遍历每个页面、分词，并在站点目录写出一个

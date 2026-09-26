@@ -1,4 +1,5 @@
 import { isPlainObject } from 'vuepress/shared'
+import { isPostPage, resolvePostsDir, toTimestamp } from './collectPosts.js'
 import { activeHeaderLinksPlugin } from '@vuepress/plugin-active-header-links'
 import { autoFrontmatterPlugin } from '@vuepress/plugin-auto-frontmatter'
 import { catalogPlugin } from '@vuepress/plugin-catalog'
@@ -16,6 +17,78 @@ import { slimsearchPlugin } from '@vuepress/plugin-slimsearch'
 import { themeDataPlugin } from '@vuepress/plugin-theme-data'
 
 const asOptions = (value) => (isPlainObject(value) ? value : {})
+
+/**
+ * Feed options per locale.
+ *
+ * `@vuepress/plugin-feed` treats `locales` as an *overlay*: an entry only
+ * carries the formats it turns on, and anything missing is not inherited from
+ * the top level. A site that turns RSS on for the whole site and then declares
+ * `locales: { '/zh/': { … } }` for the shell therefore ends up with an English
+ * feed and no Chinese one. Spreading the site-wide options into every locale
+ * keeps the two in step, and the caller's own locale options still win.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ * @param {Record<string, any> | undefined} feed `themePlugins.feed`
+ */
+const feedLocales = (localeOptions, feed) => {
+  const configured = isPlainObject(feed) ? { ...feed } : {}
+  const explicit = configured.locales
+
+  delete configured.locales
+
+  return Object.fromEntries(
+    Object.keys(localeOptions.locales ?? {}).map((localePath) => [
+      localePath,
+      { ...configured, ...explicit?.[localePath] },
+    ]),
+  )
+}
+
+/**
+ * Posts folder of the locale a page belongs to.
+ *
+ * The feed filter runs per page, and `blog.postsDir` is resolved against the
+ * locale folder, so the same option means `posts/` at the top level and
+ * `zh/posts/` under `/zh/`.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ * @param {import('vuepress').Page} page
+ */
+const postsDirOf = (localeOptions, page) => {
+  const localePath = page.pathLocale ?? '/'
+  const options = localeOptions.locales?.[localePath] ?? localeOptions
+  const blog = options.blog
+
+  if (!blog) return null
+
+  return resolvePostsDir(blog.postsDir ?? 'posts', localePath)
+}
+
+/**
+ * Search UI strings per locale.
+ *
+ * Only the two keys the theme documents are forwarded, and only for the locales
+ * the site actually declares — the plugin merges the rest from its own defaults,
+ * so an untouched locale keeps a complete table.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ * @param {boolean | Record<string, any>} search `search` / `themePlugins.search`
+ */
+const searchLocales = (localeOptions, search) => {
+  const explicit = isPlainObject(search) ? search.locales : undefined
+
+  return Object.fromEntries(
+    Object.entries(localeOptions.locales ?? {}).map(([localePath, options]) => [
+      localePath,
+      {
+        ...(options.searchPlaceholder ? { placeholder: options.searchPlaceholder } : {}),
+        ...(options.searchEmpty ? { emptyResult: options.searchEmpty } : {}),
+        ...explicit?.[localePath],
+      },
+    ]),
+  )
+}
 
 /**
  * Assemble the plugin list of the theme.
@@ -102,7 +175,37 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
   }
 
   if (themePlugins.feed !== false && hostname) {
-    plugins.push(feedPlugin({ hostname, ...asOptions(themePlugins.feed) }))
+    plugins.push(
+      feedPlugin({
+        hostname,
+        // The plugin ships every format *off* and waits to be asked for one, so
+        // a site that only set `hostname` — which the docs promise "enables SEO,
+        // sitemap and RSS" — silently got no feed file at all and no
+        // `<link rel="alternate">` either. RSS is the format a reader expects to
+        // find, and the other two stay off until asked for.
+        rss: true,
+        ...asOptions(themePlugins.feed),
+        // The plugin's own default is "every page that is not the landing page",
+        // which on a documentation site means the entire guide tree arrives in
+        // the subscriber's reader, ordered by last commit. A feed advertised next
+        // to a blog should carry the blog, so the filter is the theme's own
+        // definition of a post (`blog: false` / `home: true` still opt out) and
+        // the order is the one the listing uses: sticky, then date descending.
+        filter: (page) => isPostPage(page, postsDirOf(localeOptions, page)),
+        // A post's `excerpt` is the summary the listing shows, reduced to plain
+        // text on the Node side (see `collectPosts`). Reusing it keeps the feed
+        // and the site from describing the same article differently; a post
+        // without one falls back to the plugin's own first-N-characters text.
+        getter: {
+          excerpt: (page) => page.frontmatter?.excerpt ?? undefined,
+        },
+        sorter: (a, b) =>
+          (b.frontmatter?.sticky ? 1 : 0) - (a.frontmatter?.sticky ? 1 : 0) ||
+          toTimestamp(b.frontmatter?.date ?? b.data?.git?.createdTime) -
+            toTimestamp(a.frontmatter?.date ?? a.data?.git?.createdTime),
+        locales: feedLocales(localeOptions, themePlugins.feed),
+      }),
+    )
   }
 
   if (themePlugins.git !== false) {
@@ -148,7 +251,21 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
   }
 
   if (themePlugins.seo !== false && hostname) {
-    plugins.push(seoPlugin({ hostname, ...asOptions(themePlugins.seo) }))
+    plugins.push(
+      seoPlugin({
+        hostname,
+        // The `author` option is documented as "declare once, reuse everywhere",
+        // and the SEO plugin wants the same information for its `og:*` and
+        // JSON-LD output. Passing the name through is what keeps a page's
+        // structured data from disagreeing with the byline the reader sees.
+        ...(localeOptions.author?.name ? { author: localeOptions.author.name } : {}),
+        // A page reachable at two URLs (with and without the trailing slash, or
+        // through a mirror) is otherwise indexed twice. The canonical URL is the
+        // deployed one, which is exactly what `hostname` names.
+        canonical: (page) => `${String(hostname).replace(/\/$/u, '')}${page.path}`,
+        ...asOptions(themePlugins.seo),
+      }),
+    )
   }
 
   if (themePlugins.sitemap !== false && hostname) {
@@ -161,6 +278,13 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
         indexContent: true,
         suggestion: true,
         ...asOptions(search),
+        // The theme's own `searchPlaceholder` / `searchEmpty` were documented as
+        // options and shipped in the default locale data, but nothing ever read
+        // them: the plugin has its own locale table and quietly kept its English
+        // defaults (`Search`, `No results found`) no matter what the site said.
+        // Forwarding them is what makes the documented keys real; an explicit
+        // `search.locales` entry still wins.
+        locales: searchLocales(localeOptions, search),
       }),
     )
   }

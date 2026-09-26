@@ -891,6 +891,46 @@ await test('a card with a link navigates to the route the build created', async 
   await context.close()
 })
 
+await test('a post grows a related posts block that stays inside its locale', async () => {
+  const { page, context, problems } = await visit('/posts/alpha.html')
+
+  const section = page.locator('.github-related-posts')
+  await section.waitFor()
+  assert.ok(await section.locator('h2').innerText(), 'the block has no heading')
+
+  const hrefs = await section
+    .locator('.github-post-title')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+
+  assert.ok(hrefs.length > 0, 'the block rendered with no items')
+  assert.ok(hrefs.length <= 3, `the block honours no limit: ${hrefs.length}`)
+  assert.ok(
+    hrefs.every((href) => href.startsWith('/posts/')),
+    `a related link left the locale: ${hrefs}`,
+  )
+  assert.ok(
+    !hrefs.includes('/posts/alpha.html'),
+    'the post linked to itself',
+  )
+
+  // Navigation through the block has to work, not just the href.
+  const target = hrefs[0]
+  await section.locator('.github-post-title').first().click()
+  await page.waitForURL(`**${target}`)
+  assert.deepEqual(problems, [], `the post logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('a documentation page has no related posts block', async () => {
+  const { page, context, problems } = await visit('/guide/')
+
+  // Document pages carry no tags, so the block is absent rather than empty: an
+  // empty heading would be worse than no heading at all.
+  assert.equal(await page.locator('.github-related-posts').count(), 0)
+  assert.deepEqual(problems, [], `the guide logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
 await browser.close()
 server.close()
 

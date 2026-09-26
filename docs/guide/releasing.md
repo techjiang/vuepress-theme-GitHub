@@ -19,6 +19,9 @@
 嵌套 locale 或多语言下才暴露的 bug。**修 bug 本身是 patch**，但同一次发布里带了新增
 能力，所以取 minor 里较高的那个数字。
 
+`1.6.0` 同理：新增了相关文章（`relatedPosts`）与 feed 格式开关，同时修掉 RSS 从来不
+产出、生成页没有 OGP 这类「配置写着、产物没有」的问题。
+
 主题在 `1.x` 阶段对「新增可选能力」非常宽松：新增选项一律给默认值，`author` 缺省为
 `null`、页脚不渲染作者区块 —— 这类改动不构成破坏，走 minor。
 
@@ -29,9 +32,9 @@
 ```bash
 npm ci
 npm run lint          # 0 error（4 条 v-html warning 是既有基线）
-npm test              # 纯函数单测（当前 19）
-npm run test:build    # 构建 fixture 站点并断言产物（当前 24）
-npm run test:browser  # 需要先 npx playwright install chromium（当前 20）
+npm test              # 纯函数单测（当前 28）
+npm run test:build    # 构建 fixture 站点并断言产物（当前 31）
+npm run test:browser  # 需要先 npx playwright install chromium（当前 30）
 ```
 
 再确认文档站能构建：
@@ -84,6 +87,11 @@ cd ../.. && npx vuepress build docs
 - 构建成功，渲染出页面
 - 构建日志里的 `error` / `warn` / `not defined` 为 **0 条**
 - 导航栏、侧边栏、页内目录、首页 Hero 都渲染出来
+- 设了 `hostname` 时：`dist/rss.xml` 存在，且首页 HTML 里有 `og:title` 与
+  `application/ld+json`
+
+最后两条是产物级的检查，不是代码级的：`1.6.0` 修的两个问题都发生在「配置正确、构建
+成功、页面正常，但那个文件/标签从来没被写出来」这个区间里。
 
 `npm pack` 只打 `package.json` 的 `files` 字段列出的内容，加上 `package.json` /
 `README.md` / `LICENSE`。`lib/` 是 `npm run build` 的产物、被 `.gitignore` 忽略，但

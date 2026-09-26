@@ -110,6 +110,63 @@ blogView: archives
 ---
 ```
 
+## 相关文章
+
+文章末尾会自动出现一个相关文章区块，按与当前文章**共享的标签数**排序：
+
+```js
+theme: githubTheme({
+  relatedPosts: {
+    title: '相关文章',
+    limit: 3,
+    tagWeight: 2,   // 每个共享标签算多少分
+  },
+})
+```
+
+| 选项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `relatedPosts` | `{}` | `false` 关闭整个区块 |
+| `relatedPosts.title` | `Related posts` | 区块标题 |
+| `relatedPosts.limit` | `3` | 最多几篇 |
+| `relatedPosts.tagWeight` | `2` | 每个共享标签的分值 |
+
+单页可以用 frontmatter 关掉：
+
+```yaml
+---
+relatedPosts: false
+---
+```
+
+<WNote type="info" title="只在同一 locale 内匹配">
+  标签名不是 locale：`shared` 在 `posts/` 与 `zh/posts/` 可以是两件不同的事。相关文章
+  因此只在本语言的文章里找，否则中文文章可能链到一篇读者看不懂的英文文章。文章没有标签
+  时，这一块直接不渲染 —— 而不是留一个空标题。
+</WNote>
+
+排序只用标签重叠度，因为客户端 payload 里没有文章正文；加内容相似度就等于把每篇文章都
+发给浏览器。分数相同时按日期倒序，所以同一个文章集合永远得到同一个列表。
+
+## 订阅
+
+设了 `hostname` 就会生成 `rss.xml`，并在每个页面写入 `<link rel="alternate">`：
+
+```js
+theme: githubTheme({
+  hostname: 'https://example.com',
+  themePlugins: {
+    feed: { rss: true, atom: true, json: true },   // rss 默认已开
+  },
+})
+```
+
+订阅源里只有 `postsDir` 下的**文章**，按置顶与日期倒序 —— 不包含文档页，也不按最后一次
+提交时间排序。多语言站点每个 locale 生成自己的订阅源（`/zh/rss.xml`），且只列该语言的
+文章。
+
+`excerpt` 会被用于订阅条目的摘要，与列表页展示的是同一份文本。
+
 ## 组件
 
 `GithubPostList` 与 `GithubPostItem` 由主题导出，自定义页面可以渲染自己的列表：

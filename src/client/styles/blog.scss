@@ -240,3 +240,26 @@
   font-size: 13px;
   font-weight: 500;
 }
+
+// Related posts: a readable block under the article, separated the same way the
+// page navigation above it is, so the two read as one closing section.
+.github-related-posts {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--github-border-muted);
+}
+
+.github-related-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--github-fg-default);
+}
+
+.github-related-posts .github-post-list.compact-list {
+  margin-top: 0;
+
+  .github-post-item:first-child {
+    padding-top: 8px;
+  }
+}

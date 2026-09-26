@@ -18,6 +18,8 @@ import {
   toTimestamp,
 } from '../src/node/utils/collectPosts.js'
 import { localeOf, resolveTagPath } from '../src/client/utils/localeOf.js'
+import { relatedScore } from '../src/client/utils/relatedPosts.js'
+import { blogDescription } from '../src/node/utils/createBlogPages.js'
 import { buildHeaderTree } from '../src/client/utils/buildHeaderTree.js'
 import { numberHeaders } from '../src/client/utils/numberHeaders.js'
 import { resolveHref } from '../src/client/utils/resolveHref.js'
@@ -545,6 +547,46 @@ test('a component body keeps the indentation inside its code fence', () => {
   eq(dedentBody('plain'), 'plain')
   eq(dedentBody('\n    a\n    b\n'), '\na\nb\n')
 })
+
+test('related posts rank by shared tags and ignore the rest', () => {
+  // Two shared tags beat one, whatever order the candidate lists them in.
+  ok(
+    relatedScore(['a', 'b'], ['b', 'a', 'c']) > relatedScore(['a'], ['a', 'c', 'd']),
+    'a post sharing two tags must outrank one sharing a single tag',
+  )
+
+  eq(relatedScore(['a'], ['b', 'c']), 0, 'disjoint posts are not related at all')
+  eq(relatedScore([], ['a']), 0, 'a post with no tags can never have a relative')
+  eq(relatedScore(['a'], []), 0, 'a candidate with no tags is never related')
+
+  // `tagWeight` scales the whole score, and an unusable value falls back rather
+  // than producing `NaN` — a `NaN` comparator silently leaves the list unsorted.
+  eq(relatedScore(['a'], ['a'], 5), 5)
+  eq(relatedScore(['a'], ['a'], 0), 2, 'a zero weight must not erase the score')
+  eq(relatedScore(['a'], ['a'], 'x'), 2, 'a non numeric weight must fall back')
+
+  // A tag is compared by name, so case matters: `Shared` and `shared` are two
+  // tags on purpose (that is also how the archives treat them).
+  eq(relatedScore(['shared'], ['Shared']), 0)
+})
+
+
+test('a generated listing gets a description of its own', () => {
+  // Every one of these pages used to fall back to the *site* description, so a
+  // dozen URLs advertised the same sentence to a crawler.
+  const tag = blogDescription('release', 'Blog')
+  const archives = blogDescription('Archives', 'Blog')
+
+  ok(tag !== archives, 'two listings must not share a description')
+  eq(tag, 'release - Blog')
+
+  // The index is titled after the blog itself, so appending it would read
+  // `Blog - Blog`; its own intro is the only useful thing to add.
+  eq(blogDescription('Blog', 'Blog', 'Notes on the theme.'), 'Blog - Notes on the theme.')
+  eq(blogDescription('Blog', 'Blog'), 'Blog', 'no intro: the title alone, never `Blog - Blog`')
+  eq(blogDescription('Blog', 'Blog', ''), 'Blog')
+})
+
 
 for (const [name, fn] of cases) {
   try {

@@ -5,6 +5,80 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.6.0]
+
+这一版围绕「已经发布、但没人看得见的东西」：RSS 订阅与 OGP/JSON-LD 一直在配置里写着，
+却从来没产生过产物；日志全绿，站点看起来完全正常。
+
+### 修复
+
+- **RSS / Atom / JSON feed 从来不产出任何文件**（阻塞级，文档承诺的功能完全不存在）。
+  `@vuepress/plugin-feed` 默认把三种格式全部关掉、等调用方显式打开，而主题只传了
+  `hostname` —— 于是 `/rss.xml` 不存在，HTML 里也没有 `<link rel="alternate">`。
+  README 与配置文档却写着「`hostname` 启用 SEO、sitemap 与 RSS」。现在主题默认打开 RSS
+  （`themePlugins.feed.rss: false` 可关），Atom 与 JSON 保持按需开启。
+
+- **feed 的 `locales` 选项不会继承站点级设置。** 插件把 `locales` 当作覆盖表：某个
+  locale 的条目只带它自己打开的格式，缺失的不从顶层继承。于是「整站开 RSS + 为 `/zh/`
+  声明 locale 外壳」得到英文 feed 而没有中文 feed。位locale 现在会继承站点级选项。
+
+- **生成的博客页完全没有 OGP 与 JSON-LD。** `@vuepress/plugin-seo` 在自己的
+  `onInitialized` 里遍历 `app.pages`，而 VuePress 按注册顺序调用钩子 —— 主题对象注册在
+  自己的 `plugins` 之后，博客页面却是在主题的 `onInitialized` 里生成的，于是
+  `/blog/`、每个标签页与归档页面被 SEO 插件「看漏」。同一原因也让 sitemap 与 feed
+  拿不到这些页面。博客页生成改为一个注册在最前面的插件，快照组件的插件因此看到与主题
+  相同的页面列表。
+
+- **订阅源里塞进了整个文档站。** feed 插件的默认过滤器是「除落地页以外的每个页面」，
+  对一个文档站意味着订阅者会在阅读器里收到整棵指南树、按最后一次提交排序。现在过滤
+  走主题自己的「什么算一篇文章」（`blog: false` / `home: true` 依旧可退出），排序与
+  文章列表一致：置顶优先、其次日期倒序。docguide 站实测从 23 条降到 6 条纯文章。
+
+- **feed 的摘要与站点不一致。** 传入了 `getter.excerpt`，让订阅源复用列表页展示的那份
+  `excerpt`（已在 Node 端降为纯文本），而不是另算一份。
+
+- **每个生成的博客页共用同一段站点描述。** `/blog/`、每个标签页、归档页的
+  `<meta name="description">` 全部回退到站点描述，十几个 URL 在爬虫与链接预览里长得
+  一模一样。现在描述由页面自己的标题推导（`<标题> - <博客标题>`）；博客列表页的标题
+  就是博客标题，所以改用 `intro`（没有则只用标题，避免出现 `博客 - 博客`）。
+
+- **`searchPlaceholder` / `searchEmpty` 是死配置。** 两个键在默认 locale 数据里、在
+  配置文档里都有，但没有任何代码读它们 —— 搜索插件有自己的文案表，静静地保持英文默认值。
+  现在转发到插件的 locale；显式的 `search.locales` 仍然优先。
+
+- **没有 canonical URL。** 同一页面通过带/不带尾斜杠、或镜像域名可以有两个地址，会被
+  收录两次。现在按部署域名生成 canonical。
+
+- **SEO 的结构化数据与页面署名可能不一致。** 顶层的 `author` 选项现在也传给 SEO 插件，
+  JSON-LD 的 `author` 与读者看到的署名因此来自同一处。
+
+### 新增
+
+- **相关文章（`GithubRelatedPosts`）。** 文章末尾按共享标签排序的相关文章，默认最多 3 篇。
+  - 只在**同一 locale** 内匹配：标签名不是 locale（`shared` 在 `posts/` 与 `zh/posts/`
+    可以指两件事），跨过去就会把中文文章链到无关的英文文章 —— 与标签归档已有的那层
+    防护同一个道理。
+  - 没有标签、不是文章、或站点关掉时整块不渲染，而不是留一个空标题。
+  - 排序函数 `relatedScore` 是纯函数，单测直接覆盖；`NaN` 权重会回退而不是让比较器
+    静默失效。
+  - 选项：`relatedPosts: false` 关闭；`relatedPosts: { title, limit, tagWeight }` 调整。
+    Frontmatter 里 `relatedPosts: false` 可关掉单页。
+
+- `themePlugins.feed` 现在支持 `rss` / `atom` / `json` 三个格式开关（透传给插件），
+  并新增了对 RSS 的默认开启。
+
+### 变更
+
+- 版本号 `1.5.0` -> `1.6.0`。
+- fixture 站点打开了 seo / sitemap / feed，并新增一篇与现有中文文章共享标签的文章，
+  以及一篇相关文章可见的英文用例 —— 这三类问题只有真去读产物才看得见。
+
+### 测试
+
+- 单元 27（新增 `relatedScore` 的排序与退化用例）、集成 31（新增生成页描述唯一性、
+  生成页 SEO 标签、feed 只含文章且按日期倒序、locale feed 不越界、相关文章不跨 locale）、
+  浏览器 30（新增相关文章块的渲染、数量上限、导航与「文档页没有该块」），全部通过。
+
 ## [1.5.0]
 
 ### 修复（第一轮：配置与接线）
@@ -205,8 +279,9 @@
   `prefers-reduced-motion` 兜底。
 - 四层测试：ESLint、纯函数单测、fixture 站点集成测试、Chromium 实跑。
 
+[1.6.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.5.0...v1.6.0
 [1.5.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.2.0...v1.5.0
-[Unreleased]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.5.0...HEAD
+[Unreleased]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.6.0...HEAD
 [1.2.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.1.0...v1.2.0
 [1.1.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/compare/v1.0.0...v1.1.0
 [1.0.0]: https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/tags/v1.0.0

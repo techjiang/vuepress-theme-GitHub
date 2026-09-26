@@ -22,6 +22,7 @@
  * @property {string} openRepoLabel `Open {host} repository`
  * @property {string[]} archiveMonths Month names used by the archive view
  * @property {string} noDatedPosts Empty state of the archive view
+ * @property {{ title: string, limit: number, tagWeight: number }} relatedPosts Related posts block at the end of an article
  * @property {string} paginationLabel Accessible name of the pagination nav
  * @property {string} breadcrumbLabel Accessible name of the blog breadcrumb
  * @property {string} codeBlockLabel Label of the code copy button
@@ -51,6 +52,7 @@
  * @property {boolean} [progressBar] Reading progress bar
  * @property {boolean} [numbered] Number nested headings in the table of contents
  * @property {boolean} [codeBlockLanguage] Show the language and a copy button on code blocks
+ * @property {boolean | { title?: string, limit?: number, tagWeight?: number }} [relatedPosts] Related posts block: `false` hides it
  * @property {boolean} [drawerTrapFocus] Trap focus inside the mobile drawer
  * @property {string} [home]
  * @property {Object} [blog]

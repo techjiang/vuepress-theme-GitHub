@@ -1,3 +1,4 @@
+export * from './relatedPosts.js'
 export * from './resolveAuthorLinks.js'
 export * from './resolveHref.js'
 export * from './resolvePageNav.js'

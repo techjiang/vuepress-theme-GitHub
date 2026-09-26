@@ -1,6 +1,7 @@
-import { usePageFrontmatter, useRoute, useRouteLocale } from 'vuepress/client'
+import { usePageFrontmatter, useRoute, useRouteLocale, useRoutePath } from 'vuepress/client'
 import { slugifyCore } from '../../node/utils/slugify.js'
 import { localeOf, resolveTagPath } from '../utils/localeOf.js'
+import { relatedScore } from '../utils/relatedPosts.js'
 import { computed } from 'vue'
 import { useThemeLocaleData } from './useThemeLocaleData.js'
 
@@ -108,6 +109,74 @@ export const usePosts = () => {
           a.path.localeCompare(b.path),
       ),
   )
+}
+
+/** The post the current route renders, or `null` on any other page. */
+export const useCurrentPost = () => {
+  const posts = usePosts()
+  const routePath = useRoutePath()
+
+  return computed(
+    () =>
+      posts.value.find(
+        (post) => normalizeRoute(post.path) === normalizeRoute(routePath.value),
+      ) ?? null,
+  )
+}
+
+/** Two route spellings of the same page (`/a/` and `/a.html`). */
+const normalizeRoute = (value) =>
+  String(value ?? '')
+    .replace(/\/(?:index|readme)\.html$/iu, '/')
+    .replace(/\.html$/u, '/')
+
+/**
+ * Posts related to the one being read, best match first.
+ *
+ * Scored by shared tags, which is the only signal the client has: the post body
+ * is not in the payload, so a content-similarity score would mean shipping every
+ * article to the browser.
+ *
+ * Only posts of the *same locale* are considered. A tag name is not a locale
+ * (`shared` can mean one thing in `posts/` and another in `zh/posts/`), so
+ * crossing the boundary would link a Chinese article to an unrelated English one
+ * — the same mistake the tag archives already guard against.
+ *
+ * `relatedPosts.tagWeight` exists so a site can weigh overlap; ties break by
+ * date, so the list is stable for a fixed post set.
+ */
+export const useRelatedPosts = () => {
+  const blogData = useBlogData()
+  const themeLocale = useThemeLocaleData()
+  const current = useCurrentPost()
+  const routeLocale = useRouteLocale()
+
+  return computed(() => {
+    const post = current.value
+    if (!post) return []
+
+    const options = themeLocale.value.relatedPosts
+    if (options === false || !post.tags.length) return []
+
+    const count = Math.max(1, Number(options?.limit ?? 3) || 3)
+    const tagWeight = Number(options?.tagWeight ?? 2) || 2
+    const locale = routeLocale.value || '/'
+
+    return blogData.value.posts
+      .filter(
+        (candidate) =>
+          candidate.path !== post.path &&
+          localeOf(candidate.path, blogData.value.localePaths) === locale,
+      )
+      .map((candidate) => ({
+        post: candidate,
+        score: relatedScore(post.tags, candidate.tags, tagWeight),
+      }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score || (b.post.date ?? 0) - (a.post.date ?? 0))
+      .slice(0, count)
+      .map(({ post: candidate }) => candidate)
+  })
 }
 
 /** Tag of the current route, as written in the post frontmatter. */
