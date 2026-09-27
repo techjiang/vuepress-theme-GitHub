@@ -47,6 +47,23 @@ sidebarDepth: 3   # 本页目录深度
 theme: githubTheme({ numbered: false })   // 全站关掉编号
 ```
 
+### 复制小节链接
+
+点击标题旁的 `#` 会把该小节的**绝对 URL** 写入剪贴板，随后在锚点旁短暂显示一句
+`headingAnchorCopied` 确认（默认 `Link copied`）。
+
+- 复制的是绝对 URL 而不是裸 hash —— `#某小节` 粘给别人会指向**对方**的页面
+- hash 照常更新：点击没有被拦截，只是被观察，所以直接分享地址栏也仍然可用
+- 同一时刻只保留一个确认，2 秒后自动消失
+- 渲染器没有输出 `.header-anchor` 的站点自然不触发；`headingAnchor: false` 可关闭
+
+```js
+theme: githubTheme({
+  headingAnchor: false,
+  headingAnchorCopied: '链接已复制',
+})
+```
+
 ## 代码块
 
 每个代码块会在客户端被加上两样东西：

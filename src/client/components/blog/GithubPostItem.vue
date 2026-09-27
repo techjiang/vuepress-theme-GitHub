@@ -1,5 +1,5 @@
 <script setup>
-import { usePageLang, useSiteData } from 'vuepress/client'
+import { usePageLang, useSiteData, withBase } from 'vuepress/client'
 import { computed } from 'vue'
 import GithubTag from './GithubTag.vue'
 import { formatPostDate } from '../../composables/useBlog.js'
@@ -57,6 +57,28 @@ const words = computed(() => {
   if (!count || !template) return ''
   return template.replace(':words', String(count))
 })
+
+/**
+ * Optional cover image, resolved against the site base.
+ *
+ * An absolute URL is left alone; a path goes through `withBase`, so a site
+ * deployed under a sub path (`/docs/`) does not request the image from the
+ * domain root. Nothing is rendered in a compact list (archives, related posts):
+ * those are equal height rows, and a cover would make them ragged.
+ */
+const cover = computed(() => {
+  if (props.compact) return ''
+  const value = String(props.post.cover ?? '').trim()
+  if (!value) return ''
+  return /^[a-z][a-z0-9+.-]*:/iu.test(value) || value.startsWith('//')
+    ? value
+    : withBase(value)
+})
+
+/** Whether the post is pinned, so the card can say so instead of just sorting. */
+const isSticky = computed(() => Number(props.post.sticky) > 0)
+
+const stickyLabel = computed(() => themeLocale.value.blog?.sticky ?? 'Pinned')
 </script>
 
 <template>
@@ -64,6 +86,32 @@ const words = computed(() => {
     class="github-post-item"
     :class="{ compact }"
   >
+    <!-- Decorative: the title below is the link. A second link to the same page
+         would add a duplicate tab stop and a duplicate link per card. -->
+    <div
+      v-if="cover"
+      class="github-post-cover"
+    >
+      <img
+        class="github-post-cover-image"
+        :src="cover"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+
+    <p
+      v-if="isSticky"
+      class="github-post-sticky"
+    >
+      <span
+        class="github-post-sticky-dot"
+        aria-hidden="true"
+      />
+      {{ stickyLabel }}
+    </p>
+
     <RouterLink
       class="github-post-title"
       :to="post.path"

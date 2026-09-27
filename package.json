@@ -1,6 +1,6 @@
 {
   "name": "vuepress-theme-github",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "一个仿 GitHub 风格的 VuePress 2 主题：文档站、博客与组件库，基于 GitHub Primer 构建，完全独立实现。",
   "keywords": [
     "vuepress",

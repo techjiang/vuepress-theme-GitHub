@@ -3,6 +3,7 @@ import { usePageFrontmatter, usePageLang, useRoutePath } from 'vuepress/client'
 import { computed, provide, ref, watch } from 'vue'
 import GithubBackToTop from '../components/GithubBackToTop.vue'
 import GithubCodeBlocks from '../components/GithubCodeBlocks.vue'
+import GithubHeadingAnchor from '../components/GithubHeadingAnchor.vue'
 import GithubFooter from '../components/GithubFooter.vue'
 import GithubNavbar from '../components/GithubNavbar.vue'
 import GithubPage from '../components/GithubPage.vue'
@@ -167,5 +168,9 @@ const skipToContent = computed(() => themeLocale.value.skipToContent ?? 'Skip to
     <!-- Annotates the rendered code blocks (language badge, copy button). It
          renders nothing itself, so it can sit next to the content. -->
     <GithubCodeBlocks v-if="!isHome" />
+
+    <!-- Turns a heading anchor click into a copied permalink. Renders nothing
+         itself and only observes clicks the browser already handles. -->
+    <GithubHeadingAnchor v-if="!isHome" />
   </div>
 </template>

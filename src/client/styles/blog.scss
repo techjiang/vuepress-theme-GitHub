@@ -79,6 +79,48 @@
   }
 }
 
+// Cover image of a listing item. Decorative, so it is capped in height and
+// cropped rather than allowed to dictate the row height.
+.github-post-cover {
+  display: block;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--github-border-muted);
+  border-radius: 6px;
+  aspect-ratio: 2 / 1;
+  background-color: var(--github-canvas-subtle);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// "Pinned" marker. `sticky` already reorders the list; without this the reader
+// sees a post out of date order and no reason for it.
+.github-post-sticky {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 999px;
+  background-color: var(--github-canvas-subtle);
+  color: var(--github-fg-muted);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.github-post-sticky-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--github-accent-fg);
+}
+
 .github-post-title {
   display: inline-block;
   font-size: 20px;

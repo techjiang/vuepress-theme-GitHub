@@ -5,6 +5,7 @@ tags:
   - vuepress
   - release
 excerpt: 这个主题为什么存在，以及「独立实现」换来了什么。
+cover: /images/logo.png
 ---
 
 # 你好，VuePress

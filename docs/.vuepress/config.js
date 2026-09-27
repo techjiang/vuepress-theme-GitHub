@@ -102,6 +102,7 @@ export default defineUserConfig({
     breadcrumbLabel: '面包屑',
     codeBlockLabel: '复制代码',
     codeBlockCopied: '已复制',
+    headingAnchorCopied: '链接已复制',
     noDatedPosts: '还没有带日期的文章。',
     archiveMonths: [
       '一月',
@@ -123,6 +124,12 @@ export default defineUserConfig({
     pageNavLabel: '翻页导航',
     openRepoLabel: '在 {host} 上查看仓库',
     authorLabel: '作者',
+
+    relatedPosts: {
+      title: '相关文章',
+      limit: 3,
+      tagWeight: 2,
+    },
 
     // 作者信息：页脚（全站）与首页共用这一份。`link` 不是绝对 URL 的条目
     // 会渲染成纯文本，QQ 群号因此不会变成点不动的死链。
@@ -161,6 +168,7 @@ export default defineUserConfig({
       nextPage: '更早的文章',
       readingTime: '预计阅读 :minutes 分钟',
       words: ':words 字',
+      sticky: '置顶',
       toc: '本页目录',
     },
 

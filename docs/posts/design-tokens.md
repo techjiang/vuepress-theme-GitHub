@@ -5,6 +5,7 @@ tags:
   - design
   - css
 excerpt: 主题里每一种颜色都解析到一个 token，而每个 token 都有深色对应项。
+sticky: true
 ---
 
 # 来自 GitHub Primer 的设计 token

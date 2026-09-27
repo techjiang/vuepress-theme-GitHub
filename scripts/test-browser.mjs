@@ -931,6 +931,108 @@ await test('a documentation page has no related posts block', async () => {
   await context.close()
 })
 
+await test('a post navigates to its neighbours, and the link really leaves the page', async () => {
+  const { page, context, problems } = await visit('/posts/gamma.html')
+
+  const links = page.locator('.github-page-nav-link')
+  assert.equal(await links.count(), 2, 'the post should have both neighbours')
+
+  // The rendered order is previous then next, and each has to be the post the
+  // listing puts next to this one — not whatever the global collection order
+  // happens to be.
+  assert.deepEqual(
+    await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href'))),
+    ['/posts/two-tags.html', '/posts/beta.html'],
+  )
+
+  // Clicking has to actually land there: an anchor that renders but does not
+  // navigate is the failure mode a markup-only assertion misses.
+  await links.nth(1).click()
+  await page.waitForURL((url) => url.pathname.includes('/posts/beta'), { timeout: 5000 })
+
+  assert.deepEqual(problems, [], `the post logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('a Chinese post navigates only inside its own locale', async () => {
+  const { page, context, problems } = await visit('/zh/posts/two.html')
+
+  const hrefs = await page
+    .locator('.github-page-nav-link')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
+  assert.ok(hrefs.length > 0, 'the Chinese post has no neighbour navigation')
+
+  for (const href of hrefs) {
+    assert.ok(href.startsWith('/zh/'), `a Chinese post links outside its locale: ${href}`)
+  }
+
+  assert.deepEqual(problems, [], `the post logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('the pinned marker and the cover never break the card layout', async () => {
+  // A cover is a block image inside a list item: if it is not constrained it
+  // stretches the row and the clickable title ends up far from the excerpt.
+  for (const width of [320, 768, 1440]) {
+    const { page, context } = await visit('/blog/', { width })
+
+    const card = page.locator('.github-post-item').filter({ hasText: 'English pinned cover' })
+    await card.waitFor({ state: 'attached' })
+
+    assert.equal(await card.locator('.github-post-sticky').count(), 1, 'the pinned marker is missing')
+    assert.equal(await card.locator('.github-post-cover img').count(), 1, 'the cover is missing')
+
+    // The title must stay reachable, not pushed out of the card by the image.
+    const inside = await card.evaluate((element) => {
+      const title = element.querySelector('.github-post-title').getBoundingClientRect()
+      const box = element.getBoundingClientRect()
+      return title.top >= box.top - 1 && title.bottom <= box.bottom + 1
+    })
+    assert.ok(inside, `the title escapes the card at ${width}px`)
+
+    await context.close()
+  }
+})
+
+await test('clicking a heading anchor copies the section permalink', async () => {
+  const { page, context, problems } = await visit('/guide/')
+
+  // The clipboard is replaced with a spy: the real API is not available in a
+  // headless context without a permission prompt.
+  await page.evaluate(() => {
+    window.__copied = null
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (text) => { window.__copied = text; return Promise.resolve() } },
+    })
+  })
+
+  const anchor = page.locator('.header-anchor').first()
+  const href = await anchor.getAttribute('href')
+  await anchor.click()
+  await page.waitForTimeout(100)
+
+  const copied = await page.evaluate(() => window.__copied)
+  assert.ok(copied, 'the permalink was not copied')
+  // An absolute URL, not a bare hash: a pasted `#heading` would point at the
+  // wrong page for whoever receives it.
+  assert.match(copied, /^https?:\/\/127\.0\.0\.1:\d+\/guide\//u, `copied "${copied}"`)
+  assert.ok(copied.endsWith(href), `copied "${copied}" does not end with ${href}`)
+
+  // The copy must not break the anchor's own job: the hash still updates.
+  assert.equal(await page.evaluate(() => location.hash), href)
+
+  // The confirmation is written where the stylesheet reads it from.
+  assert.equal(
+    await anchor.getAttribute('data-github-copied'),
+    'Link copied',
+    'the copy confirmation is missing',
+  )
+
+  assert.deepEqual(problems, [], `the guide logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
 await browser.close()
 server.close()
 

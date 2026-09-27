@@ -27,7 +27,9 @@
  * @property {string} breadcrumbLabel Accessible name of the blog breadcrumb
  * @property {string} codeBlockLabel Label of the code copy button
  * @property {string} codeBlockCopied Label shown right after a copy
+ * @property {string} headingAnchorCopied Label shown after a heading permalink is copied
  * @property {string} blog.words `:words words`
+ * @property {string} blog.sticky Label of the pinned post marker
  */
 
 /**
@@ -52,6 +54,7 @@
  * @property {boolean} [progressBar] Reading progress bar
  * @property {boolean} [numbered] Number nested headings in the table of contents
  * @property {boolean} [codeBlockLanguage] Show the language and a copy button on code blocks
+ * @property {boolean} [headingAnchor] Copy a heading's permalink when its anchor is clicked
  * @property {boolean | { title?: string, limit?: number, tagWeight?: number }} [relatedPosts] Related posts block: `false` hides it
  * @property {boolean} [drawerTrapFocus] Trap focus inside the mobile drawer
  * @property {string} [home]

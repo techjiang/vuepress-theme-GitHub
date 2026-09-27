@@ -29,6 +29,7 @@
 | `progressBar` | `boolean` | `true` | 顶部阅读进度条 |
 | `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
 | `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
+| `headingAnchor` | `boolean` | `true` | 点击标题锚点复制小节永久链接 |
 | `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
 | `relatedPosts` | `boolean \| object` | `{ limit: 3 }` | 文章末尾的相关文章，见[博客](/guide/blog.md#相关文章) |
 | `footer` | `object` | `null` | 站点页脚：`{ message, copyright }` |
@@ -49,6 +50,7 @@
 | `breadcrumbLabel` | `string` | `Breadcrumb` | 博客面包屑的名称 |
 | `codeBlockLabel` | `string` | `Copy code` | 代码复制按钮的文案 |
 | `codeBlockCopied` | `string` | `Copied` | 复制成功后的按钮文案 |
+| `headingAnchorCopied` | `string` | `Link copied` | 小节链接复制成功的提示 |
 | `noDatedPosts` | `string` | `No dated posts yet.` | 归档中没有带日期文章时的提示 |
 | `archiveMonths` | `string[]` | 英文 12 个月 | 归档视图的月份名 |
 | `skipToContent` | `string` | `Skip to content` | skip link 文案 |

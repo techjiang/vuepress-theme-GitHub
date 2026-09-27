@@ -29,6 +29,7 @@ import {
   normalizeRoutePath,
   resolveSidebarItems,
 } from '../src/client/utils/resolveSidebarItems.js'
+import { resolveBlogPostNav } from '../src/client/utils/resolveBlogPostNav.js'
 import { resolvePageNav } from '../src/client/utils/resolvePageNav.js'
 import { resolveEditLink } from '../src/client/utils/resolveEditLink.js'
 import { resolveAuthorLinks } from '../src/client/utils/resolveAuthorLinks.js'
@@ -626,6 +627,55 @@ test('the feed table has an entry for every declared locale', () => {
   // `locales` is not a format switch: copying it into the entries would make the
   // plugin look up `preservedElements` on an entry that is not a locale table.
   ok(!('locales' in entries['/']), 'the nested `locales` key must not be copied down')
+})
+
+
+test('blog post navigation walks the listing order and stops at the ends', () => {
+  const posts = [
+    { path: '/posts/pinned.html', title: 'Pinned' },
+    { path: '/posts/new.html', title: 'New' },
+    { path: '/posts/old.html', title: 'Old' },
+  ]
+
+  // The list is already sorted by the listing (sticky first, then newest), so
+  // the helper must not sort again — a second order is a second source of truth.
+  const middle = resolveBlogPostNav('/posts/new.html', posts)
+  eq(middle.isPost, true)
+  eq(middle.prev, { text: 'Pinned', link: '/posts/pinned.html' })
+  eq(middle.next, { text: 'Old', link: '/posts/old.html' })
+
+  // The ends offer one neighbour, never a wrap around to the other end.
+  eq(resolveBlogPostNav('/posts/pinned.html', posts).prev, null)
+  eq(resolveBlogPostNav('/posts/pinned.html', posts).next?.link, '/posts/new.html')
+  eq(resolveBlogPostNav('/posts/old.html', posts).next, null)
+})
+
+test('blog post navigation matches the route however it is spelled', () => {
+  const posts = [
+    { path: '/posts/a/', title: 'A' },
+    { path: '/posts/b.html', title: 'B' },
+  ]
+
+  // A route, a route with a trailing slash and a `.html` route all point at the
+  // same post. Comparison goes through `normalizeRoutePath`, or the current post
+  // is never found and the navigation silently disappears.
+  eq(resolveBlogPostNav('/posts/b.html', posts).prev?.link, '/posts/a/')
+  eq(resolveBlogPostNav('/posts/b', posts).prev?.link, '/posts/a/')
+  eq(resolveBlogPostNav('/posts/a', posts).next?.link, '/posts/b.html')
+  eq(resolveBlogPostNav('/posts/a/', posts).prev, null)
+})
+
+test('blog post navigation is inert on a page that is not a post', () => {
+  // A guide page has no match in the posts list, so `isPost` is `false` and the
+  // sidebar driven navigation is left in charge — the two must not fight over
+  // which links to render.
+  const nav = resolveBlogPostNav('/guide/install.html', [{ path: '/posts/a.html', title: 'A' }])
+  eq(nav.isPost, false)
+  eq(nav.prev, null)
+  eq(nav.next, null)
+
+  // An empty payload (a site with no posts) must not throw.
+  eq(resolveBlogPostNav('/posts/a.html', []).isPost, false)
 })
 
 for (const [name, fn] of cases) {

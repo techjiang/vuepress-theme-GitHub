@@ -47,6 +47,7 @@ export const DEFAULT_LOCALE_DATA = {
   breadcrumbLabel: 'Breadcrumb',
   codeBlockLabel: 'Copy code',
   codeBlockCopied: 'Copied',
+  headingAnchorCopied: 'Link copied',
   blog: {
     title: 'Blog',
     intro: '',
@@ -64,6 +65,7 @@ export const DEFAULT_LOCALE_DATA = {
     // `:minutes` and `:words` are replaced with the numbers of the post.
     readingTime: ':minutes min read',
     words: ':words words',
+    sticky: 'Pinned',
     toc: 'On this page',
   },
 }
@@ -95,6 +97,7 @@ const DEFAULT_LOCALE_OPTIONS = {
   progressBar: true,
   numbered: true,
   codeBlockLanguage: true,
+  headingAnchor: true,
   drawerTrapFocus: true,
 
 

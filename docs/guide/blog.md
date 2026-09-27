@@ -14,6 +14,8 @@ tags:
   - vuepress
   - release
 excerpt: 这个主题为什么存在。
+cover: /images/hello.png
+sticky: true
 ---
 ```
 
@@ -25,7 +27,8 @@ excerpt: 这个主题为什么存在。
 | `date` | `string \| Date` | 发布日期，用于排序 |
 | `tags` | `string \| string[]` | 标签，每个标签会得到一个页面 |
 | `excerpt` | `string` | 列表中展示的摘要 |
-| `sticky` | `boolean \| number` | 置顶，数字表示顺序 |
+| `cover` | `string` | 列表卡片封面图；相对路径按站点 base 解析（`image` 亦可） |
+| `sticky` | `boolean \| number` | 置顶，数字表示顺序；列表里会显示置顶徽标 |
 | `blog` | `false` | 把该文件排除在博客之外 |
 
 每篇文章还会在日期旁显示预估阅读时间。估算在构建期完成（200 词/分钟，CJK 按字计），
@@ -37,6 +40,25 @@ blog: {
   readingTime: '预计阅读 :minutes 分钟',
 }
 ```
+
+## 置顶与封面
+
+`sticky` 会把文章排到列表最前，同时在卡片上显示一个置顶徽标（`blog.sticky` 文案）——
+否则读者只看到"有一篇不在时间序上"却不知道为什么。数字越大越靠前。
+
+`cover` 会在卡片上渲染一张 2:1 裁切的封面图，`loading="lazy"`、`decoding="async"`，
+不阻塞列表渲染。相对路径会经过 `withBase` 解析，所以部署在子路径下也能正确取图。封面是
+**装饰性**的（空 `alt`、不是链接），标题才是链接 —— 每张卡片因此只有一个可聚焦的入口。
+紧凑列表（归档、相关文章）不渲染封面。
+
+## 文章之间怎么走
+
+一篇文章读完后有两条去路：
+
+- **上一篇 / 下一篇**：按**列表顺序**（置顶优先、其余时间倒序）走，且严格限制在当前
+  语言内。文章没有侧边栏，所以它不使用侧边栏顺序；**文档页仍按侧边栏顺序翻页**，两套
+  规则互不干扰。
+- **相关文章**：见[相关文章](#相关文章)一节。
 
 ## 生成的页面
 
@@ -81,6 +103,8 @@ theme: githubTheme({
 | `title` | `Blog` | 列表标题 |
 | `intro` | `''` | 标题下方的段落 |
 | `readingTime` | `:minutes min read` | 日期旁的阅读时间文案 |
+| `words` | `:words words` | 阅读时间旁的字数文案 |
+| `sticky` | `Pinned` | 置顶文章徽标文案 |
 
 用 `blog: false` 整体关闭博客。
 

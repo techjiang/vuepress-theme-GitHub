@@ -92,26 +92,127 @@ test('the build renders every expected route', () => {
   }
 })
 
-test('the root listing shows only the root posts, newest first', () => {
+test('the root listing shows only the root posts, pinned first then newest', () => {
   // `/zh/posts/one.html` also starts with `/`, so locale filtering is what keeps
-  // it out of the English listing. The fixture has four English posts and a page
-  // size of two, so page 1 holds the two newest.
+  // it out of the English listing. The fixture has six English posts and a page
+  // size of two, so page 1 holds the pinned post followed by the newest.
   const titles = postTitles(page('/blog/'))
-  assert.deepEqual(titles, ['English math', 'English two tags'])
+  assert.deepEqual(titles, ['English pinned cover', 'English math'])
   assert.ok(!titles.some((title) => title.includes('中文')), `leaked a Chinese post: ${titles}`)
 })
 
+test('a pinned post is marked in the listing, not just reordered', () => {
+  // `sticky` moves a post to the top; without a marker the reader sees a post
+  // out of date order and no reason for it.
+  const html = page('/blog/')
+  assert.match(html, /github-post-sticky/u, 'the pinned post carries no marker')
+
+  // Only the pinned post is marked: a badge on every row would mean nothing.
+  const badges = html.match(/github-post-sticky-dot/gu) ?? []
+  assert.equal(badges.length, 1, 'the pinned marker is not unique to the pinned post')
+  assert.ok(!page('/blog/page/2/').includes('github-post-sticky-dot'))
+})
+
+test('a cover image is rendered as a lazy, decorative card image', () => {
+  const html = page('/blog/')
+  const pinned = html
+    .split('github-post-item')
+    .slice(1)
+    .find((block) => block.includes('English pinned cover'))
+  assert.ok(pinned, 'the pinned post is missing from the listing')
+
+  const cover = pinned.match(/<img[^>]*github-post-cover-image[^>]*>/u)
+  assert.ok(cover, 'the cover image was not rendered')
+  assert.match(cover[0], /loading="lazy"/u, 'the cover is not lazily loaded')
+  // Decorative, so an empty alt and no link: the title below it is the link, and
+  // a second one would add a duplicate tab stop per card.
+  assert.match(cover[0], /alt=""/u, 'the cover must be marked decorative')
+  assert.ok(
+    !/<a[^>]*github-post-cover/u.test(pinned),
+    'the cover was rendered as a second link to the same post',
+  )
+
+  // A post without a cover must not get an empty image element.
+  assert.ok(!page('/blog/page/2/').includes('github-post-cover'), 'an empty cover was rendered')
+})
+
 test('the blog index is paginated and every page is reachable', () => {
-  // Five posts, two per page: three pages exist, the first links to the second,
+  // Six posts, two per page: three pages exist, the first links to the second,
   // and the last one is reachable — a pager that lists a route nobody created is
   // a 404, and a page nobody links is dead weight.
   const first = page('/blog/')
   assert.ok(pageExists('/blog/page/2/'), 'the second index page was not generated')
   assert.ok(links(first).includes('/blog/page/2/'), 'the index does not link to page 2')
 
-  assert.deepEqual(postTitles(page('/blog/page/2/')), ['English gamma', 'English beta'])
-  assert.deepEqual(postTitles(page('/blog/page/3/')), ['English alpha'])
+  assert.deepEqual(postTitles(page('/blog/page/2/')), ['English two tags', 'English gamma'])
+  assert.deepEqual(postTitles(page('/blog/page/3/')), ['English beta', 'English alpha'])
   assert.ok(!links(page('/blog/page/3/')).includes('/blog/page/4/'), 'a fourth page was linked')
+})
+
+/**
+ * The previous/next links of a page, in render order.
+ *
+ * Read from the rendered markup rather than recomputed: the point is what the
+ * reader can click, not what the helper returns.
+ */
+const pageNavLinks = (html) => {
+  const nav = html.match(/<nav[^>]*class="github-page-nav"[\s\S]*?<\/nav>/u)
+  if (!nav) return []
+
+  // One `<a>` per neighbour. Attributes are read individually: the order of
+  // `href` and `class` in the markup is not part of any contract.
+  return [...nav[0].matchAll(/<a\b[^>]*class="[^"]*github-page-nav-link[^"]*"[^>]*>[\s\S]*?<\/a>/gu)].map(
+    (link) => ({
+      href: link[0].match(/href="([^"]+)"/u)?.[1] ?? '',
+      title: link[0].match(/class="github-page-nav-title"[^>]*>\s*([^<]*?)\s*</u)?.[1] ?? '',
+    }),
+  )
+}
+
+test('a blog post links to its neighbours in blog order, not collection order', () => {
+  // A post has no sidebar, so the sidebar driven navigation finds nothing and
+  // the reader would get VuePress's global page collection order — which mixes
+  // every locale and every non-post page into the sequence. Blog order is what
+  // the listing shows, and it is what the reader expects here.
+  //
+  // Listing order with the fixture's six posts and one pinned post:
+  //   pinned cover, math, two tags, gamma, beta, alpha
+  const gamma = pageNavLinks(page('/posts/gamma'))
+  assert.deepEqual(
+    gamma.map((link) => link.title),
+    ['English two tags', 'English beta'],
+    'gamma is out of blog order',
+  )
+  assert.equal(gamma[0].href, '/posts/two-tags.html', 'the previous link is the wrong post')
+  assert.equal(gamma[1].href, '/posts/beta.html', 'the next link is the wrong post')
+
+  // The ends of the list have exactly one neighbour, never a wrapped around one.
+  assert.deepEqual(
+    pageNavLinks(page('/posts/pinned-cover')).map((link) => link.title),
+    ['English math'],
+  )
+  assert.deepEqual(
+    pageNavLinks(page('/posts/alpha')).map((link) => link.title),
+    ['English beta'],
+  )
+})
+
+test('a blog navigation link never leaves its own locale', () => {
+  // The payload carries every locale's posts; walking it without the locale
+  // filter would put a Chinese post into the English sequence.
+  for (const link of pageNavLinks(page('/zh/posts/two'))) {
+    assert.ok(link.href.startsWith('/zh/'), `a Chinese post links outside its locale: ${link.href}`)
+  }
+})
+
+test('a docs page still gets its sidebar driven navigation', () => {
+  // The blog rule must be additive: a page that is not a post keeps walking the
+  // sidebar, otherwise the docs lose their previous/next links silently.
+  const nav = pageNavLinks(page('/guide/long'))
+  assert.ok(nav.length > 0, 'the fixture guide page lost its page navigation')
+  for (const link of nav) {
+    assert.ok(link.href.startsWith('/guide/'), `the guide nav left the sidebar: ${link.href}`)
+  }
 })
 
 test('the nested locale keeps its own posts and its own blog routes', () => {
@@ -157,11 +258,11 @@ test('the tag slug map in the payload matches the generated folders', () => {
 })
 
 test('every tag archive lists exactly the posts that carry the tag', () => {
-  // The archive is paginated the same way the index is, so `shared` (three
-  // posts, page size two) shows its newest two here and the rest on page 2.
-  // `shared` is on three English posts and the page size is two, newest first.
-  assert.deepEqual(postTitles(page('/blog/tags/shared/')), ['English two tags', 'English gamma'])
-  assert.deepEqual(postTitles(page('/blog/tags/shared/page/2/')), ['English alpha'])
+  // The archive is paginated the same way the index is, so `shared` (four
+  // posts, page size two) shows its first two here and the rest on page 2. The
+  // order follows the listing: pinned first, then newest first.
+  assert.deepEqual(postTitles(page('/blog/tags/shared/')), ['English pinned cover', 'English two tags'])
+  assert.deepEqual(postTitles(page('/blog/tags/shared/page/2/')), ['English gamma', 'English alpha'])
   // `shared` is on two Chinese posts now, and the page size is two.
   assert.deepEqual(postTitles(page('/zh/blog/tags/shared/')), ['中文文章三', '中文文章一'])
   assert.deepEqual(postTitles(page('/zh/blog/tags/c-2ead0510/')), ['中文文章二'])
@@ -423,15 +524,24 @@ test('the feed carries posts, not the whole documentation site', () => {
     `the feed carries a non-post page: ${links.filter((link) => !link.startsWith('/posts/'))}`,
   )
 
-  // Newest first, which is the order a reader expects from a feed.
-  const published = [...rss.matchAll(/<pubDate>([^<]+)<\/pubDate>/gu)].map((match) =>
-    Date.parse(match[1]),
+  // The order is the *listing* order the blog uses — pinned first, then date
+  // descending — not a bare date sort. The two only differ once a post is
+  // pinned, so the assertion is written as "the posts the listing shows, in the
+  // order it shows them" rather than a plain descending-date comparison.
+  const feedOrder = [...rss.matchAll(/<item>[\s\S]*?<link>(https?:[^<]+)<\/link>/gu)].map(
+    (match) => match[1].replace(/^https?:\/\/[^/]+/u, ''),
   )
-  assert.deepEqual(
-    published,
-    [...published].sort((a, b) => b - a),
-    'the feed items must be sorted newest first',
-  )
+  const listingOrder = []
+  for (const route of ['/blog/', '/blog/page/2/', '/blog/page/3/']) {
+    // One `<a class="github-post-title">` per post. The anchor's own attributes
+    // are matched individually: the order of `href` and `class` is not part of
+    // any contract, so a combined pattern would break on a template reorder.
+    for (const anchor of page(route).matchAll(/<a\b[^>]*github-post-title[^>]*>/gu)) {
+      const href = anchor[0].match(/href="([^"]+)"/u)?.[1]
+      if (href) listingOrder.push(href)
+    }
+  }
+  assert.deepEqual(feedOrder, listingOrder, 'the feed must follow the blog listing order')
 })
 
 test('a locale feed carries only that locale\'s posts', () => {

@@ -54,6 +54,10 @@ export const collectPosts = (app, blog) => {
         date: toTimestamp(page.frontmatter?.date),
         tags: normalizeList(page.frontmatter?.tags),
         excerpt: toPlainText(page.frontmatter?.excerpt),
+        // A cover image turns a listing into a card grid. `cover` is the
+        // documented key; `image` is accepted because that is what most themes
+        // call it, and a site migrating here should not have to rename it.
+        cover: toPlainText(page.frontmatter?.cover ?? page.frontmatter?.image ?? ''),
         sticky: normalizeSticky(page.frontmatter?.sticky),
         readingTime: minutes,
         words,
