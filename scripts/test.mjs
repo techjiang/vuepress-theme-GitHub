@@ -19,7 +19,7 @@ import {
 } from '../src/node/utils/collectPosts.js'
 import { localeOf, resolveTagPath } from '../src/client/utils/localeOf.js'
 import { relatedScore } from '../src/client/utils/relatedPosts.js'
-import { feedLocales } from '../src/node/utils/resolveThemePlugins.js'
+import { copyCodeLocales, feedLocales, highlighterOf } from '../src/node/utils/resolveThemePlugins.js'
 import { blogDescription } from '../src/node/utils/createBlogPages.js'
 import { buildHeaderTree } from '../src/client/utils/buildHeaderTree.js'
 import { numberHeaders } from '../src/client/utils/numberHeaders.js'
@@ -629,6 +629,63 @@ test('the feed table has an entry for every declared locale', () => {
   ok(!('locales' in entries['/']), 'the nested `locales` key must not be copied down')
 })
 
+
+test('exactly one code highlighter is registered', () => {
+  // Both conditions used to be satisfied by the *default* configuration
+  // (`prismjs !== false` and `shiki !== false`), so both plugins were pushed and
+  // both processed the same fences. The winner was a race: the theme's own docs
+  // site rendered shiki's markup, a fresh consumer site rendered prismjs's. It
+  // also decides where the `language-*` class lands, which is what the language
+  // badge reads.
+  eq(highlighterOf({}), 'shiki', 'shiki is the default')
+  eq(highlighterOf({ shiki: undefined }), 'shiki')
+  eq(highlighterOf({ shiki: {} }), 'shiki', 'configuring shiki keeps shiki')
+  eq(highlighterOf({ shiki: false }), 'prismjs', 'turning shiki off falls back to prismjs')
+  eq(highlighterOf({ prismjs: {} }), 'prismjs', 'asking for prismjs gets prismjs')
+  eq(highlighterOf({ prismjs: true }), 'prismjs')
+  eq(highlighterOf({ shiki: false, prismjs: {} }), 'prismjs')
+  // Asking for prismjs *and* turning shiki off is the documented way to be
+  // explicit; the result must still be a single highlighter, not both.
+  eq(highlighterOf({ prismjs: {}, shiki: false }), 'prismjs')
+  // Turning both off is a supported configuration: the bare renderer, no
+  // highlighting at all.
+  eq(highlighterOf({ shiki: false, prismjs: false }), 'none')
+})
+
+test('the copy button labels are passed through to the plugin that renders it', () => {
+  // The copy button belongs to `@vuepress/plugin-copy-code`, so its labels are
+  // that plugin's `locales` option. The theme reads them from its own locale
+  // data — `codeBlockLabel` / `codeBlockCopied` — and used to feed its own
+  // button with them. When that button was removed (it duplicated the plugin's)
+  // those two options had to keep working, or they would have become documented
+  // settings that quietly change nothing.
+  const localeOptions = {
+    locales: {
+      '/': { codeBlockLabel: 'Copy code', codeBlockCopied: 'Copied' },
+      '/zh/': { codeBlockLabel: '复制代码', codeBlockCopied: '已复制' },
+    },
+  }
+
+  const entries = copyCodeLocales(localeOptions, {})
+  eq(Object.keys(entries).sort().join(','), '/,/zh/', 'one entry per declared locale')
+  eq(entries['/'].copy, 'Copy code')
+  eq(entries['/'].copied, 'Copied')
+  eq(entries['/zh/'].copy, '复制代码', 'the Chinese label must reach the plugin')
+  eq(entries['/zh/'].copied, '已复制')
+
+  // A locale that localises only one of the two strings keeps the other one
+  // unset rather than inheriting a stale English value from another entry.
+  const partial = copyCodeLocales({ locales: { '/zh/': { codeBlockLabel: '复制' } } }, {})
+  eq(partial['/zh/'].copy, '复制')
+  eq(partial['/zh/'].copied, undefined)
+
+  // An explicit `themePlugins.copyCode.locales` wins over the derived table.
+  const explicit = copyCodeLocales(localeOptions, {
+    locales: { '/zh/': { copy: '拷贝' } },
+  })
+  eq(explicit['/zh/'].copy, '拷贝', 'an explicit plugin locale wins')
+  eq(explicit['/zh/'].copied, '已复制', 'the other key is still derived')
+})
 
 test('blog post navigation walks the listing order and stops at the ends', () => {
   const posts = [

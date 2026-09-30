@@ -385,12 +385,40 @@ test('the navbar toggle announces the drawer it controls', () => {
   assert.match(html, /class="github-navbar-toggle"[^>]*aria-expanded="false"/u)
 })
 
-test('a code block keeps its content addressable for the copy button', () => {
-  // The client adds the language badge and the copy button to this markup, so
-  // the wrapper class the renderer emits is the contract it relies on.
+test('a code block keeps the shell the highlighter and the badge rely on', () => {
+  // Two consumers depend on this markup:
+  //   - `@vuepress/plugin-copy-code` finds its target with
+  //     `[vp-content] div[class*="language-"] pre`, so a highlighted fence needs
+  //     the `div` wrapper *and* a `pre` inside it;
+  //   - the theme's badge finds the block through `.github-code-block`, attached
+  //     to whichever of the two is the positioned ancestor.
+  //
+  // The fixture now runs with shiki on, which is the shape a real site gets. It
+  // used to run without a highlighter, and that is precisely why a duplicated
+  // copy button went unnoticed: with no wrapper the plugin never rendered one.
   const html = page('/guide/')
+
   assert.match(html, /class="language-js"/u, 'the code fence lost its language class')
-  assert.match(html, /<pre><code/u, 'the code block shell changed shape')
+  assert.match(
+    html,
+    /<div class="[^"]*language-js[^"]*"[^>]*><pre/u,
+    'a highlighted fence must keep its `<div class="language-x"><pre>` wrapper',
+  )
+  assert.match(html, /<pre[^>]*><code/u, 'the code block shell changed shape')
+  assert.match(
+    html,
+    /data-highlighter="shiki"/u,
+    'the fixture is no longer exercising the highlighted shape',
+  )
+
+  // Exactly one highlighter. Both plugins used to be registered on the default
+  // configuration and both processed the same fence, so the losing one still
+  // stamped its marker on the block; which one won was a race.
+  assert.equal(
+    /data-highlighter="prismjs"/u.test(html),
+    false,
+    'prismjs and shiki both processed the same code block',
+  )
 })
 
 test('a locale that moves its blog still generates a reachable tag index', () => {

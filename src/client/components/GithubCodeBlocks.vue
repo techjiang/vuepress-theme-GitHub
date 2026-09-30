@@ -1,82 +1,69 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoutePath } from 'vuepress/client'
 import { useThemeLocaleData } from '../composables/useThemeLocaleData.js'
 
 /**
- * Language badge and copy button for every highlighted code block on the page.
+ * Language badge for every code block on the page.
  *
- * The markdown renderer emits `<div class="language-x"><pre><code>`, and the
- * `copyCode` plugin adds its own button, but neither says *which* language the
- * fence declared. Annotating the DOM after navigation keeps this working for
- * every renderer (shiki, prismjs, a plugin the site swaps in) without owning the
- * code fence.
+ * The markdown renderer emits `<div class="language-x"><pre><code>`, but never
+ * says *which* language the fence declared anywhere a reader can see. Annotating
+ * the DOM after navigation keeps this working for every renderer (shiki,
+ * prismjs, a plugin the site swaps in) without owning the code fence.
+ *
+ * The copy button is **not** added here: `@vuepress/plugin-copy-code` already
+ * renders one at the top right, and the theme used to render a second one at the
+ * bottom right of the same block — two controls doing the same thing in one
+ * corner-pair, which is what "why are there two copy buttons?" was about. The
+ * plugin owns that affordance; this component owns the language.
+ *
+ * Because the plugin's button sits at the top right, the badge goes to the top
+ * *left*: at the top right the button covered it (the button carries
+ * `z-index: 5`, the badge had `z-index: 1`), so the language was invisible on
+ * hover — exactly when a reader is looking at the block.
  *
  * All of it is client only: during SSR there are no code blocks in the DOM and
  * the annotation is decorative, so it must not change the server markup or
  * hydration would mismatch.
- *
- * A single delegated click listener handles every button, so a page with two
- * hundred snippets does not register two hundred handlers.
  */
 const themeLocale = useThemeLocaleData()
 const routePath = useRoutePath()
 
 const enabled = computed(() => themeLocale.value.codeBlockLanguage !== false)
-const copyLabel = computed(() => themeLocale.value.codeBlockLabel ?? 'Copy code')
-const copiedLabel = computed(() => themeLocale.value.codeBlockCopied ?? 'Copied')
 
-const copiedTimer = ref(null)
-
-/** Copy `text`, then flip the button's label for a moment. */
-const copy = async (button, text) => {
-  try {
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text)
-    else legacyCopy(text)
-
-    button.textContent = copiedLabel.value
-    button.classList.add('is-copied')
-
-    clearTimeout(copiedTimer.value)
-    copiedTimer.value = setTimeout(() => {
-      button.textContent = copyLabel.value
-      button.classList.remove('is-copied')
-    }, 2000)
-  } catch {
-    // A denied clipboard permission is not worth an error banner: the reader can
-    // still select the text by hand.
+/**
+ * The language a fence declared, read off whichever element carries it.
+ *
+ * Three renderers, three places, and no shared contract:
+ *   - a plain renderer emits `<pre><code class="language-js">`
+ *   - shiki keeps that class on the `code` *and* names the wrapper
+ *   - prismjs puts `language-<name>` and `data-ext` on the **wrapper** and
+ *     leaves `<code>` bare
+ *
+ * Reading only the `code` element therefore lost the badge on a correctly
+ * configured prismjs site, silently — the badge is decoration, so nothing
+ * failed, it just was not there. `data-ext` is the last resort because it holds
+ * the fence's own token rather than a normalised alias.
+ */
+const languageOf = (code, wrapper) => {
+  for (const element of [code, wrapper]) {
+    const match = element
+      ? [...element.classList].find((name) => name.startsWith('language-'))
+      : undefined
+    if (match) return match.slice('language-'.length)
   }
-}
 
-/** `document.execCommand` fallback for a non secure context (`http://`). */
-const legacyCopy = (text) => {
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  area.style.position = 'fixed'
-  area.style.opacity = '0'
-  document.body.appendChild(area)
-  area.select()
-  document.execCommand('copy')
-  document.body.removeChild(area)
-}
-
-const onClick = (event) => {
-  const button = event.target.closest?.('.github-code-copy')
-  if (!button) return
-
-  const code = button.parentElement?.querySelector('pre > code, pre code')
-  if (code) copy(button, code.textContent ?? '')
+  return wrapper?.dataset.ext
 }
 
 /**
- * The element to decorate for a code block, and the language it declares.
+ * The element to decorate for a code block.
  *
  * A highlighter wraps the fence in `<div class="language-x"><pre><code>`, while
  * a plain markdown renderer (or a site that turns the highlighter off) emits
  * `<pre><code class="language-x">` with no wrapper. Both shapes have to work:
- * anchoring on the `div` alone silently dropped the copy button on any site
- * without a highlighter, which is exactly the configuration the fixture tests.
+ * anchoring on the `div` alone silently dropped the badge on any site without a
+ * highlighter, which is exactly the configuration the fixture tests.
  */
 const blockOf = (code) => {
   const wrapper = code.closest('div[class*="language-"]')
@@ -84,17 +71,17 @@ const blockOf = (code) => {
 
   return {
     element: wrapper && wrapper.contains(code) ? wrapper : pre,
-    language: [...code.classList]
-      .find((name) => name.startsWith('language-'))
-      ?.slice('language-'.length),
+    language: languageOf(code, wrapper),
   }
 }
 
-/** Annotate every block on the page that does not carry the controls yet. */
+/** Annotate every block on the page that does not carry the badge yet. */
 const annotate = () => {
   if (!enabled.value || typeof document === 'undefined') return
 
-  for (const code of document.querySelectorAll('.github-markdown-body pre > code')) {
+  for (const code of document.querySelectorAll(
+    '.github-markdown-body pre > code, .github-markdown-body div[class*="language-"] code',
+  )) {
     const { element, language } = blockOf(code)
     if (!element || element.dataset.githubAnnotated === 'true') continue
 
@@ -109,12 +96,6 @@ const annotate = () => {
       badge.textContent = language
       element.prepend(badge)
     }
-
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'github-code-copy'
-    button.textContent = copyLabel.value
-    element.append(button)
   }
 }
 
@@ -130,18 +111,8 @@ const schedule = () => {
 watch(enabled, schedule, { immediate: true, flush: 'post' })
 watch(routePath, schedule, { flush: 'post' })
 
-// Registered in `onMounted`, not during setup: setup also runs on the server,
-// where `window` does not exist.
-onMounted(() => {
-  window.addEventListener('click', onClick)
-  schedule()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('click', onClick)
-  cancelAnimationFrame(frame)
-  clearTimeout(copiedTimer.value)
-})
+onMounted(schedule)
+onUnmounted(() => cancelAnimationFrame(frame))
 </script>
 
 <template>

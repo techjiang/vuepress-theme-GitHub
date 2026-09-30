@@ -66,10 +66,12 @@ theme: githubTheme({
 
 ## 代码块
 
-每个代码块会在客户端被加上两样东西：
+每个代码块上有**一个**复制按钮和**一个**语言标签，分别位于两个角：
 
-- **右上角的语言标签** —— fence 里声明的那个（` ```js ` → `js`）
-- **右下角的复制按钮** —— 悬停或键盘聚焦时出现，触屏常显，复制后短暂变成“已复制”
+- **左上角的语言标签** —— fence 里声明的那个（` ```js ` → `js`）
+- **右上角的复制按钮** —— 悬停或键盘聚焦时出现，触屏常显，复制后短暂变成“已复制”
+
+标签在左上角是有原因的：复制按钮固定在右上角，两者放到同一个角会叠在一起。
 
 ```js
 theme: githubTheme({
@@ -81,15 +83,18 @@ theme: githubTheme({
 
 实现细节值得知道一点，因为它解释了行为：
 
-- 锚点是 `pre > code`，所以**有没有代码高亮器都能用** —— 关闭 shiki 与 prismjs 时渲染器
-  会输出 `<pre><code class="language-js">`（没有外层 `div`），按钮照样在
+- **复制按钮由 `@vuepress/plugin-copy-code` 提供**，主题不再自己渲染一个 —— 那正是“为什么
+  有两个复制按钮”的来源。主题只负责语言标签，因为渲染器不把它输出到任何读者看得见的地方
+- 语言标签的锚点是 `pre > code`，所以**有没有代码高亮器都能用** —— 关闭 shiki 与 prismjs
+  时渲染器会输出 `<pre><code class="language-js">`（没有外层 `div`），标签照样在
 - 没写语言的 fence 只有按钮、没有标签。渲染器会给它 `language-plain` 或 `language-text`，
   主题不会把这两个当成真实语言显示出来
-- 复制用**事件委托**：整页共用一个监听器，一页 200 个片段也不会多 200 个监听器
+- `codeBlockLabel` / `codeBlockCopied` 会被转交给插件的 `locales` 选项，所以这两个文案仍然
+  按语言分别生效
 
 <WNote type="warning" title="复制按钮需要安全上下文">
-  浏览器只在 `https://` 或 `localhost` 下提供 `navigator.clipboard`。主题为 `http://`
-  站点准备了 `document.execCommand` 兜底，所以本地用 IP 访问也能复制。
+  浏览器只在 `https://` 或 `localhost` 下提供 `navigator.clipboard`。插件与主题都为
+  `http://` 站点准备了 `document.execCommand` 兜底，所以本地用 IP 访问也能复制。
 </WNote>
 
 ## 阅读时间与字数

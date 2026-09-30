@@ -98,6 +98,62 @@ const searchLocales = (localeOptions, search) => {
 }
 
 /**
+ * Which highlighter the theme registers — exactly one, never both.
+ *
+ * The two conditions used to overlap on the default configuration: with neither
+ * option set, `prismjs !== false` was true *and* `shiki !== false` was true, so
+ * both plugins were registered and both processed the same fences. Which one won
+ * was a race — the theme's own documentation site got shiki's markup while a
+ * fresh consumer site got prismjs's — and the losing plugin still stamped its
+ * own attributes on the block. It also moved where the `language-*` class ended
+ * up, which is what the language badge reads.
+ *
+ * Shiki is the default: it ships a light/dark theme pair that matches the Primer
+ * tokens. Prismjs is the opt-in for a site that would rather not ship the
+ * grammars, chosen either by asking for it (`prismjs` set, `shiki` left alone)
+ * or by turning shiki off.
+ *
+ * @param {Record<string, any>} themePlugins
+ * @returns {'shiki' | 'prismjs'}
+ */
+export const highlighterOf = (themePlugins = {}) => {
+  // Both off is a supported configuration — a site that wants the bare renderer
+  // and no highlighting at all.
+  if (themePlugins.shiki === false && themePlugins.prismjs === false) return 'none'
+  if (themePlugins.shiki === false) return 'prismjs'
+  if (themePlugins.prismjs !== undefined && themePlugins.prismjs !== false) return 'prismjs'
+  return 'shiki'
+}
+
+/**
+ * Copy-code labels per locale.
+ *
+ * The copy button belongs to `@vuepress/plugin-copy-code`, so its two labels are
+ * that plugin's `locales` option, not markup the theme renders. Feeding
+ * `codeBlockLabel` / `codeBlockCopied` through here is what keeps those two
+ * documented theme options live: when the theme still drew its own button they
+ * were read from the component, and dropping the button without this would have
+ * turned them into settings that do nothing.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ * @param {boolean | Record<string, any>} copyCode `themePlugins.copyCode`
+ */
+export const copyCodeLocales = (localeOptions, copyCode) => {
+  const explicit = isPlainObject(copyCode) ? copyCode.locales : undefined
+
+  return Object.fromEntries(
+    Object.entries(localeOptions.locales ?? {}).map(([localePath, options]) => [
+      localePath,
+      {
+        ...(options.codeBlockLabel ? { copy: options.codeBlockLabel } : {}),
+        ...(options.codeBlockCopied ? { copied: options.codeBlockCopied } : {}),
+        ...explicit?.[localePath],
+      },
+    ]),
+  )
+}
+
+/**
  * Assemble the plugin list of the theme.
  *
  * The theme ships its own markup, so the plugins here only cover behaviour that
@@ -178,7 +234,14 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
   }
 
   if (themePlugins.copyCode !== false) {
-    plugins.push(copyCodePlugin(asOptions(themePlugins.copyCode)))
+    plugins.push(
+      copyCodePlugin({
+        ...asOptions(themePlugins.copyCode),
+        // Spread last so the merged table wins over a caller passing a bare
+        // `locales` object: their per-locale overrides are already folded in.
+        locales: copyCodeLocales(localeOptions, themePlugins.copyCode),
+      }),
+    )
   }
 
   if (themePlugins.feed !== false && hostname) {
@@ -244,11 +307,20 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
     plugins.push(nprogressPlugin())
   }
 
-  if (themePlugins.prismjs !== false && themePlugins.shiki === undefined) {
-    plugins.push(prismjsPlugin(asOptions(themePlugins.prismjs)))
-  }
+  // Exactly one highlighter, never both.
+  //
+  // The two conditions used to overlap on the default configuration: with
+  // neither option set, `prismjs !== false` was true *and* `shiki !== false` was
+  // true, so both plugins were registered and both processed the same fences.
+  // Which one won was a race — the theme's own documentation site got shiki's
+  // markup, a fresh consumer site got prismjs's — and the losing plugin still
+  // stamped its own attributes on the block.
+  //
+  const highlighter = highlighterOf(themePlugins)
 
-  if (themePlugins.shiki !== false) {
+  if (highlighter === 'prismjs') {
+    plugins.push(prismjsPlugin(asOptions(themePlugins.prismjs)))
+  } else if (highlighter === 'shiki') {
     plugins.push(
       shikiPlugin({
         themes: { light: 'github-light', dark: 'github-dark' },

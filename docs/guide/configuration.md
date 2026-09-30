@@ -28,7 +28,7 @@
 | `toggleColorMode` | `boolean` | `true` | 显示配色切换按钮 |
 | `progressBar` | `boolean` | `true` | 顶部阅读进度条 |
 | `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
-| `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
+| `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签（复制按钮由插件提供） |
 | `headingAnchor` | `boolean` | `true` | 点击标题锚点复制小节永久链接 |
 | `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
 | `relatedPosts` | `boolean \| object` | `{ limit: 3 }` | 文章末尾的相关文章，见[博客](/guide/blog.md#相关文章) |
@@ -123,7 +123,7 @@ theme: githubTheme({
 
 ## 阅读体验
 
-进度条、代码块的语言标签与复制按钮、阅读时间与字数，都在
+进度条、代码块的语言标签、阅读时间与字数，都在
 [阅读体验](/guide/reading.md) 里。三个开关：
 
 ```js
@@ -219,16 +219,32 @@ lastUpdated: false
 | `autoFrontmatter` | 启用 | `@vuepress/plugin-auto-frontmatter` |
 | `backToTop` | 启用 | 主题自带的返回顶部按钮（不再是插件，见下） |
 | `catalog` | 启用 | `@vuepress/plugin-catalog`，已排除 posts 目录 |
-| `copyCode` | 启用 | `@vuepress/plugin-copy-code` |
+| `copyCode` | 启用 | `@vuepress/plugin-copy-code`（提供代码块复制按钮） |
 | `feed` | 有 hostname 时 | `@vuepress/plugin-feed` |
 | `git` | 启用 | `@vuepress/plugin-git` |
 | `linksCheck` | 启用 | `@vuepress/plugin-links-check` |
 | `mediumZoom` | 启用 | `@vuepress/plugin-medium-zoom` |
 | `nprogress` | 启用 | `@vuepress/plugin-nprogress` |
-| `prismjs` | 启用 | `@vuepress/plugin-prismjs` |
+| `prismjs` | 关闭（除非显式启用） | `@vuepress/plugin-prismjs` |
 | `seo` | 有 hostname 时 | `@vuepress/plugin-seo` |
 | `shiki` | 启用 | `@vuepress/plugin-shiki` |
 | `sitemap` | 有 hostname 时 | `@vuepress/plugin-sitemap` |
+
+<WNote type="warning" title="两个高亮器只会启用一个">
+  代码高亮器**互斥**，主题只注册其中一个：
+
+  | 配置 | 生效的高亮器 |
+  | --- | --- |
+  | 都不写（默认） | shiki |
+  | `shiki: false` | prismjs |
+  | `prismjs: {}` 或 `prismjs: true` | prismjs |
+  | `shiki: false, prismjs: false` | 都不启用，用渲染器默认样式 |
+
+  早期版本这两条判断在默认配置下**同时成立**：`prismjs !== false` 为真、`shiki !== false`
+  也为真，于是两个插件都注册、都处理同一段 fence。谁赢是竞态 —— 主题自己的文档站拿到
+  shiki 的产物，全新消费者站点拿到 prismjs 的 —— 而且输的那个也会把自己的属性打在代码块上。
+  因为 `language-*` 类落在哪个元素上由此决定，代码块语言标签也会跟着时有时无。
+</WNote>
 
 <WNote type="note" title="返回顶部按钮属于主题，不来自插件">
   主题自己渲染返回顶部按钮。早前它同时启用了 `@vuepress/plugin-back-to-top`，

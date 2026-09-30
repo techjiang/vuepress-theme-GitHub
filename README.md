@@ -3,7 +3,7 @@
   <h1>vuepress-theme-GitHub</h1>
   <p>一个仿 GitHub 风格的 VuePress 2 主题 —— 文档站、博客与组件库，完全独立实现</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.7.0-cb3837" alt="version" />
+    <img src="https://img.shields.io/badge/version-1.7.1-cb3837" alt="version" />
     <img src="https://img.shields.io/badge/node-%3E%3D22.11.0-3fb950" alt="node" />
     <img src="https://img.shields.io/badge/vuepress-2.0.0--rc.31-0969da" alt="vuepress" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
@@ -58,7 +58,7 @@ scripts/                          构建、清理，以及三套测试
   **组件的正文也按 markdown 渲染**，所以正文里可以放心写 `` `代码` ``、**加粗**、列表与
   代码围栏，不必嵌 HTML
 - **Readme 排版** — 标题下划线、条纹表格、任务列表、`kbd`、`details`
-- **代码块** — 右上角语言标签、右下角一键复制，有没有代码高亮器都能用
+- **代码块** — 左上角语言标签、右上角一键复制，有没有代码高亮器都能用
 - **阅读体验** — 顶部阅读进度条（滚动不触发重渲染）、页内目录编号、预估阅读时间与字数、
   文章末尾的**相关文章**（按共享标签排序，只在本语言内匹配）、文章间按**列表顺序**
   前后翻页（置顶优先、时间倒序、不跨语言）、标题锚点一键复制小节永久链接
@@ -144,7 +144,7 @@ export default defineUserConfig({
 | `toggleColorMode` | `boolean` | `true` | 显示配色切换按钮 |
 | `progressBar` | `boolean` | `true` | 顶部阅读进度条 |
 | `numbered` | `boolean` | `true` | 页内目录给嵌套标题编号 |
-| `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签与复制按钮 |
+| `codeBlockLanguage` | `boolean` | `true` | 代码块语言标签（复制按钮由插件提供） |
 | `headingAnchor` | `boolean` | `true` | 点击标题锚点复制小节永久链接 |
 | `drawerTrapFocus` | `boolean` | `true` | 移动端抽屉锁定焦点 |
 | `relatedPosts` | `boolean \| object` | `{ title, limit: 3, tagWeight: 2 }` | 文章末尾的相关文章；`false` 关闭 |

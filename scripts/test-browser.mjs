@@ -110,8 +110,14 @@ const browser = await chromium.launch()
 /** Open a page and collect everything it complains about. */
 // The table of contents is hidden below 1280px and the search results panel
 // needs room, so the default viewport is wider than the breakpoint.
-const visit = async (route, { width = 1600, height = 900, storage } = {}) => {
+const visit = async (route, { width = 1600, height = 900, storage, permissions } = {}) => {
   const context = await browser.newContext({ viewport: { width, height } })
+  // `@vuepress/plugin-copy-code` reads the clipboard through VueUse, which
+  // captures `navigator.clipboard` when the page's setup runs — replacing it
+  // afterwards (the trick the theme's own copy tests use) is too late and the
+  // assertion silently spies on nothing. Granting the real permission lets the
+  // plugin take its normal path.
+  if (permissions) await context.grantPermissions(permissions)
   const page = await context.newPage()
 
   const problems = []
@@ -557,37 +563,81 @@ await test('the table of contents is absent when the page switches it off', asyn
   await context.close()
 })
 
-await test('a code block gets a language badge and a working copy button', async () => {
-  const { page, context, problems } = await visit('/guide/')
+await test('a code block gets a language badge and exactly one copy button', async () => {
+  const { page, context, problems } = await visit('/guide/', {
+    permissions: ['clipboard-read', 'clipboard-write'],
+  })
 
-  // The fixture runs without a highlighter, so the renderer emits a bare
-  // `<pre><code class="language-x">` with no wrapper — the shape the annotation
-  // has to cope with as well.
   const block = page.locator('.github-code-block').first()
   await block.waitFor({ state: 'attached' })
 
   assert.equal(await block.locator('.github-code-language').textContent(), 'js')
-  assert.ok(await block.locator('.github-code-copy').count())
+
+  // Exactly one copy control. The theme used to add its own button in addition
+  // to the one `@vuepress/plugin-copy-code` renders, so every snippet carried
+  // two: an icon at the top right and a text button at the bottom right.
+  assert.equal(
+    await block.locator('button').count(),
+    1,
+    'a code block must not carry more than one copy button',
+  )
+  assert.equal(await block.locator('.vp-copy-code-button').count(), 1)
+  assert.equal(await block.locator('.github-code-copy').count(), 0)
 
   // Clicking copies the snippet itself, not the badge or the button label.
-  await page.evaluate(() => {
-    window.__copied = null
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: (text) => { window.__copied = text; return Promise.resolve() } },
-    })
-  })
+  const button = block.locator('.vp-copy-code-button')
+  await button.click({ force: true })
+  await page.waitForTimeout(100)
 
-  const button = block.locator('.github-code-copy')
-  await button.click()
-  assert.equal(await page.evaluate(() => window.__copied), 'const same = true\n')
-  assert.equal(await button.textContent(), 'Copied')
+  // Trimmed: the highlighted `pre` carries the fence's text, and whether the
+  // highlighter leaves a trailing newline is its business, not the theme's.
+  assert.equal(
+    (await page.evaluate(() => navigator.clipboard.readText())).trim(),
+    'const same = true',
+    'the copy button did not put the snippet on the clipboard',
+  )
 
   assert.deepEqual(problems, [], `annotating the code block logged: ${problems.join(' | ')}`)
   await context.close()
 })
 
-await test('a fence without a language gets a copy button but no badge', async () => {
+await test('the language badge does not sit under the copy button', async () => {
+  // The badge used to live at the top right at `z-index: 1`, directly below the
+  // plugin's button at `z-index: 5`: on hover the button painted over it and the
+  // language disappeared exactly when the reader was looking at the block.
+  const { page, context } = await visit('/guide/')
+
+  const block = page.locator('.github-code-block').first()
+  await block.waitFor({ state: 'attached' })
+  await block.hover()
+  // The plugin fades its button in over 400ms.
+  await page.waitForTimeout(600)
+
+  const box = await page.evaluate(() => {
+    const b = document.querySelector('.github-code-block')
+    const badge = b.querySelector('.github-code-language')
+    const button = b.querySelector('.vp-copy-code-button')
+    const rect = (el) => el.getBoundingClientRect()
+    return {
+      badge: rect(badge).toJSON(),
+      button: rect(button).toJSON(),
+      buttonOpacity: Number.parseFloat(getComputedStyle(button).opacity),
+    }
+  })
+
+  assert.equal(box.buttonOpacity, 1, 'the copy button is not visible on hover')
+
+  const overlaps =
+    box.badge.right > box.button.left &&
+    box.button.right > box.badge.left &&
+    box.badge.bottom > box.button.top &&
+    box.button.bottom > box.badge.top
+  assert.equal(overlaps, false, 'the language badge is covered by the copy button')
+
+  await context.close()
+})
+
+await test('a fence without a language gets no badge but still one copy button', async () => {
   const { page, context } = await visit('/guide/')
 
   const plain = page.locator('.github-code-block').nth(1)
@@ -596,7 +646,51 @@ await test('a fence without a language gets a copy button but no badge', async (
   // `plain`/`text` are the renderer's "no language declared" markers, so they
   // must not be shown as if the fence had said `plain`.
   assert.equal(await plain.locator('.github-code-language').count(), 0)
-  assert.equal(await plain.locator('.github-code-copy').count(), 1)
+  assert.equal(await plain.locator('button').count(), 1)
+
+  await context.close()
+})
+
+await test('the pinned badge sits above the title, not on its line', async () => {
+  // The badge is a `<p>` and the title an inline-block `<a>`: as siblings with
+  // inline-level display they shared a line box, so the badge landed flush
+  // against the title (the pill's own right padding was the only gap), its
+  // `margin-bottom` did nothing, and the two baselines disagreed.
+  const { page, context } = await visit('/blog/')
+
+  const item = page.locator('.github-post-item').first()
+  await item.waitFor({ state: 'attached' })
+
+  const box = await page.evaluate(() => {
+    const it = document.querySelector('.github-post-item')
+    const badge = it.querySelector('.github-post-sticky')
+    const title = it.querySelector('.github-post-title')
+    const b = badge.getBoundingClientRect()
+    const t = title.getBoundingClientRect()
+    return {
+      badgeBottom: b.bottom,
+      badgeWidth: b.width,
+      titleTop: t.top,
+      itemWidth: it.getBoundingClientRect().width,
+      left: { badge: b.left, title: t.left },
+    }
+  })
+
+  assert.ok(
+    box.badgeBottom <= box.titleTop,
+    `the badge overlaps the title (badge bottom ${box.badgeBottom} > title top ${box.titleTop})`,
+  )
+  assert.ok(
+    box.titleTop - box.badgeBottom >= 6,
+    `the badge is crammed against the title (gap ${box.titleTop - box.badgeBottom}px)`,
+  )
+  // `width: fit-content` keeps the pill from stretching across the whole card.
+  assert.ok(
+    box.badgeWidth < box.itemWidth / 2,
+    `the badge stretched to ${box.badgeWidth}px of a ${box.itemWidth}px card`,
+  )
+  // Stacked, so both start at the same left edge.
+  assert.equal(Math.round(box.left.badge), Math.round(box.left.title), 'badge and title are not aligned')
 
   await context.close()
 })

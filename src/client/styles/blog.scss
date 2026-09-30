@@ -100,11 +100,19 @@
 
 // "Pinned" marker. `sticky` already reorders the list; without this the reader
 // sees a post out of date order and no reason for it.
+//
+// `fit-content` + `margin-bottom` is what actually stacks it above the title.
+// As a bare `inline-flex` the badge shared a line box with the inline-block
+// title: it landed flush against the title text (the only perceived gap was the
+// pill's own right padding), its `margin-bottom` did nothing because an inline
+// box does not push the next line, and the two baselines disagreed so the pill
+// sat a few pixels lower than the heading it labels.
 .github-post-sticky {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 5px;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   padding: 1px 8px;
   border: 1px solid var(--github-border-default);
   border-radius: 999px;
