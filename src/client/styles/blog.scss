@@ -236,6 +236,12 @@
 }
 
 .github-archive-month-title {
+  // `flex` so the month's own count sits on the same baseline as its heading,
+  // exactly like the year heading above it. Left inline, the count pill
+  // (`inline-flex`) and the uppercase text line up on different baselines.
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 16px 0 4px;
   color: var(--github-fg-muted);
   font-size: 14px;
@@ -312,4 +318,169 @@
   .github-post-item:first-child {
     padding-top: 8px;
   }
+}
+
+// Filter bar of a listing.
+//
+// It sits above the list and stays there while the reader pages through the
+// results: the criteria and the count belong together, and a bar that scrolls
+// away makes the count meaningless the moment it leaves the viewport.
+.github-post-filter {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 6px;
+  background-color: var(--github-canvas-subtle);
+}
+
+.github-post-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.github-post-filter-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+}
+
+.github-post-filter-search-icon {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  color: var(--github-fg-subtle);
+  pointer-events: none;
+}
+
+.github-post-filter-input {
+  width: 100%;
+  padding: 5px 10px 5px 30px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 6px;
+  background-color: var(--github-canvas-default);
+  color: var(--github-fg-default);
+  font-size: 14px;
+  // The bar is 12px inset; without this the input's ring is clipped by it.
+  outline-offset: 1px;
+
+  &:focus {
+    border-color: var(--github-accent-emphasis);
+    outline: 2px solid var(--github-accent-emphasis);
+  }
+
+  // The theme draws its own clear button, so the browser's must not double it
+  // on the platforms that add one (WebKit).
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+.github-post-filter-sticky {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--github-fg-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.github-post-filter-clear {
+  padding: 4px 10px;
+  border: 1px solid var(--github-border-default);
+  border-radius: 6px;
+  background-color: var(--github-canvas-default);
+  color: var(--github-fg-muted);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--github-neutral-subtle);
+    color: var(--github-fg-default);
+  }
+}
+
+.github-post-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A tag chip here is a *button*, not a link: it narrows the current listing in
+// place instead of navigating to a tag page. Styled as a chip so it reads as
+// the same vocabulary, and `[aria-pressed]` carries the selected state.
+.github-tag-filter {
+  font-family: inherit;
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--github-accent-emphasis);
+    background-color: var(--github-accent-subtle);
+    color: var(--github-accent-fg);
+  }
+}
+
+.github-post-filter-count {
+  margin: 10px 0 0;
+  color: var(--github-fg-subtle);
+  font-size: 12px;
+}
+
+// Lead block above an article body.
+//
+// Bounded by a left accent rather than a filled card: the block is a summary of
+// the article, not a separate document, and a heavy card at the top of every
+// post competes with the title right above it.
+.github-post-lead {
+  margin-bottom: 24px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--github-accent-emphasis);
+  color: var(--github-fg-muted);
+}
+
+.github-post-lead-cover {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--github-border-default);
+  border-radius: 6px;
+
+  img {
+    display: block;
+    width: 100%;
+    // Same 2:1 ratio as the listing card, so the two views of one post agree.
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+  }
+}
+
+.github-post-lead-excerpt {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.github-post-lead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--github-fg-subtle);
+  font-size: 13px;
+}
+
+.github-post-lead-separator {
+  color: var(--github-border-default);
+}
+
+.github-post-lead-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }

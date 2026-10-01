@@ -3,7 +3,7 @@
   <h1>vuepress-theme-GitHub</h1>
   <p>一个仿 GitHub 风格的 VuePress 2 主题 —— 文档站、博客与组件库，完全独立实现</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.7.1-cb3837" alt="version" />
+    <img src="https://img.shields.io/badge/version-2.0.0-cb3837" alt="version" />
     <img src="https://img.shields.io/badge/node-%3E%3D22.11.0-3fb950" alt="node" />
     <img src="https://img.shields.io/badge/vuepress-2.0.0--rc.31-0969da" alt="vuepress" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
@@ -62,14 +62,17 @@ scripts/                          构建、清理，以及三套测试
 - **阅读体验** — 顶部阅读进度条（滚动不触发重渲染）、页内目录编号、预估阅读时间与字数、
   文章末尾的**相关文章**（按共享标签排序，只在本语言内匹配）、文章间按**列表顺序**
   前后翻页（置顶优先、时间倒序、不跨语言）、标题锚点一键复制小节永久链接
-- **博客列表** — 卡片封面图（`cover`）与置顶徽标（`sticky`）
+- **博客列表** — 卡片封面图（`cover`）、置顶徽标（`sticky`），以及一个**筛选栏**：
+  搜索（折叠大小写/变音符号/全角）、标签片多选（OR）、仅看置顶、实时结果计数、一键清除；
+  查询写进 `?q=`，筛选后的列表可以分享。**筛选从不重排序**，也不与分页打架
+- **文章导读区** — 文章开头的摘要、日期、阅读时长、字数与标签，与列表卡片取自同一份数据
 - **订阅与分享** — 生成 RSS / Atom / JSON feed（只含文章、按日期倒序），每个页面带
   OGP、JSON-LD 与 canonical URL
 - **页脚** — 编辑链接（识别 GitHub / GitLab / Gitee / Bitbucket / CNB）、更新时间、
   贡献者（头像 + 名称，平台不提供头像时用首字母占位）
 - **作者信息** — 主题选项 `author` 声明一次，全站页脚与首页复用；也可用 `WAuthor` 组件单页排版
 - **浅色与深色** — GitHub Primer 配色，跟随系统偏好，手动切换后持久化
-- **多语言** — 每个 locale 有自己的头部/侧边栏/博客路由与 UI 文案，导航栏带语言下拉
+- **多语言** — 每个 locale 有自己的头部/侧边栏/博客路由与 UI 文案，语言下拉**标出当前语言**
 - **可访问** — skip link、landmark、带标签的控件、可见焦点、`prefers-reduced-motion` 兜底，
   以及一个真正的模态抽屉（焦点移入、`Tab` 锁在内部、`Escape` 关闭并把焦点还回去）
 - **位置可靠** — 吸顶导航栏真的吸顶、每个锚点都落在导航栏正下方、页内目录的高亮与

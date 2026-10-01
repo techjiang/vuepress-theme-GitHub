@@ -19,7 +19,20 @@ import {
 } from '../src/node/utils/collectPosts.js'
 import { localeOf, resolveTagPath } from '../src/client/utils/localeOf.js'
 import { relatedScore } from '../src/client/utils/relatedPosts.js'
-import { copyCodeLocales, feedLocales, highlighterOf } from '../src/node/utils/resolveThemePlugins.js'
+import {
+  countTags,
+  filterPosts,
+  matchesQuery,
+  normalizeForSearch,
+  splitQuery,
+} from '../src/client/utils/filterPosts.js'
+import {
+  catalogExclude,
+  copyCodeLocales,
+  feedLocales,
+  highlighterOf,
+  newestPostFor,
+} from '../src/node/utils/resolveThemePlugins.js'
 import { blogDescription } from '../src/node/utils/createBlogPages.js'
 import { buildHeaderTree } from '../src/client/utils/buildHeaderTree.js'
 import { numberHeaders } from '../src/client/utils/numberHeaders.js'
@@ -733,6 +746,177 @@ test('blog post navigation is inert on a page that is not a post', () => {
 
   // An empty payload (a site with no posts) must not throw.
   eq(resolveBlogPostNav('/posts/a.html', []).isPost, false)
+})
+
+test('the blog folders are kept out of the generated catalog', () => {
+  // `@vuepress/plugin-catalog` walks every page path and creates a directory
+  // index for each ancestor folder it does not already find. The theme's own
+  // pagination routes are pages (`<blog>/page/2/`), so the *intermediate*
+  // `<blog>/page/` folder looked like a missing directory index and a real
+  // `/blog/page/` route appeared — linked from nowhere, but present in the
+  // sitemap and in the search index.
+  const localeOptions = {
+    locales: {
+      '/': { blog: { postsDir: 'posts', postsPath: '/blog/', pagination: true } },
+      '/zh/': { blog: { postsDir: 'posts', postsPath: '/zh/blog/', pagination: true } },
+    },
+  }
+
+  const patterns = catalogExclude(localeOptions, undefined)
+  const matches = (path) => patterns.some((pattern) => new RegExp(pattern).test(path))
+
+  ok(matches('/posts/'), 'the posts folder must not become a catalog')
+  ok(matches('/blog/page/'), 'the pagination folder must not become a catalog')
+  ok(!matches('/blog/'), 'the blog index is a real page, not a catalog')
+  ok(!matches('/blog/tags/'), 'a generated listing is not a catalog either')
+
+  // A locale that moves its blog gets its own two folders: `postsDir` is
+  // resolved against the locale folder (`zh/posts/`), and `postsPath` is the
+  // locale's own route.
+  ok(matches('/zh/posts/'), 'the nested posts folder must be excluded too')
+  ok(matches('/zh/blog/page/'), 'the nested pagination folder must be excluded too')
+
+  // The caller's own entries survive, and `false` drops out instead of
+  // becoming a pattern that matches the string "false".
+  const merged = catalogExclude(localeOptions, ['/drafts/', false])
+  ok(merged.includes('/drafts/'), 'an explicit exclusion is kept')
+  ok(!merged.includes(false), '`false` must not reach the plugin as an entry')
+
+  // Pagination off means `<blog>/page/` is never created, so it is not excluded
+  // either — an exclusion for a folder that cannot exist is misleading.
+  const noPagination = catalogExclude(
+    { locales: { '/': { blog: { postsDir: 'posts', postsPath: '/blog/', pagination: false } } } },
+    undefined,
+  )
+  ok(
+    !noPagination.some((pattern) => new RegExp(pattern).test('/blog/page/')),
+    'no exclusion is added for a folder pagination never creates',
+  )
+})
+
+test('a generated listing takes its lastmod from the newest post it lists', () => {
+  // The pages the theme generates have no file and no commit, so the sitemap
+  // plugin's default getter (`page.data.git.updatedTime`) produced nothing:
+  // every blog listing, tag page and archive shipped without a `<lastmod>`,
+  // and those are exactly the URLs that change when a post is added.
+  const entry = {
+    posts: [
+      { path: '/posts/a.html', date: 100, tags: ['vue'] },
+      { path: '/posts/b.html', date: 300, tags: ['vue', 'C++'] },
+      { path: '/posts/c.html', date: 200, tags: ['css'] },
+    ],
+    tagSlugs: new Map([
+      ['vue', 'vue'],
+      ['C++', 'c-2ead0510'],
+      ['css', 'css'],
+    ]),
+    postsPath: '/blog/',
+    tagsPath: '/blog/tags/',
+    archivesPath: '/blog/archives/',
+  }
+
+  eq(newestPostFor('/blog/', entry), 300, 'the index follows the newest post')
+  eq(newestPostFor('/blog/page/2/', entry), 300, 'pagination follows the whole set')
+  eq(newestPostFor('/blog/archives/', entry), 300)
+
+  // A tag listing follows its own posts, which is what makes the per-tag
+  // `<lastmod>` values differ instead of all repeating the site-wide newest.
+  eq(newestPostFor('/blog/tags/vue/', entry), 300)
+  eq(newestPostFor('/blog/tags/css/', entry), 200)
+
+  // The slug is the folder name, not the tag name: a tag whose slug is a hash
+  // still resolves, which is the whole reason the map is passed in.
+  eq(newestPostFor('/blog/tags/c-2ead0510/', entry), 300, 'a hashed tag slug resolves')
+  eq(newestPostFor('/blog/tags/vue/page/2/', entry), 300, 'a paginated tag listing works')
+
+  // Unknown routes fall back to the post's own date, then to 0.
+  eq(newestPostFor('/posts/b.html', entry), 300, 'a post reports its own date')
+  eq(newestPostFor('/guide/', entry), 0, 'a page outside the blog has no fallback')
+  eq(newestPostFor('/blog/tags/nope/', entry), 0, 'a tag with no posts has no date')
+})
+
+test('the search normalises case, diacritics and width', () => {
+  // Three things a reader does not expect to matter, and all three used to:
+  // exact byte matching on a hand written title is a filter nobody can use.
+  eq(normalizeForSearch('VuePress'), 'vuepress', 'case is folded')
+  eq(normalizeForSearch('Ünïcode'), 'unicode', 'diacritics are stripped')
+  eq(normalizeForSearch('ｖｕｅ'), 'vue', 'full width forms are folded')
+  eq(normalizeForSearch('  spaced  '), 'spaced', 'the result is trimmed')
+
+  // Order matters: width folding runs first, so the base characters it produces
+  // are decomposed and case folded like any other.
+  eq(normalizeForSearch('ＵＥＢＥＲ'), 'ueber')
+})
+
+test('a query is a set of terms that all have to match', () => {
+  eq(splitQuery('  vue  press '), ['vue', 'press'], 'terms are normalised and split')
+  eq(splitQuery('   '), [], 'blank input has no terms')
+  eq(splitQuery(''), [])
+
+  const post = { title: 'VuePress 主题', excerpt: 'A GitHub style theme', tags: ['docs'] }
+
+  ok(matchesQuery(post, ''), 'an empty query matches everything')
+  ok(matchesQuery(post, 'vue'), 'a substring of the title matches')
+  ok(matchesQuery(post, 'github'), 'the excerpt is searched too')
+  ok(matchesQuery(post, 'DOCS'), 'tags are searched, and case insensitively')
+
+  // Every term, not any: "vuepress style" both appear, "vuepress react" do not.
+  ok(matchesQuery(post, 'vuepress style'), 'both terms appear')
+  ok(!matchesQuery(post, 'vuepress react'), 'one missing term is enough to exclude')
+
+  // A term is matched against the whole post, not against one field, so the
+  // words do not have to sit next to each other.
+  ok(matchesQuery(post, 'vuepress github'), 'terms may come from different fields')
+})
+
+test('the filter narrows without ever reordering, and tag chips are OR', () => {
+  const posts = [
+    { title: 'Alpha', date: 3, tags: ['shared', 'english'], sticky: 0 },
+    { title: 'Beta', date: 2, tags: ['english'], sticky: 0 },
+    { title: 'Gamma', date: 1, tags: ['shared'], sticky: 1 },
+  ]
+
+  const ids = (list) => list.map((post) => post.title)
+
+  eq(ids(filterPosts(posts, {})), ['Alpha', 'Beta', 'Gamma'], 'no criteria keeps the order')
+  eq(ids(filterPosts(posts, { query: 'a' })), ['Alpha', 'Beta', 'Gamma'])
+
+  // The result is a subsequence of the input, never a re-sort. A filter that
+  // reorders makes the reader's position jump on every keystroke.
+  const narrowed = filterPosts(posts, { query: 'beta' })
+  eq(ids(narrowed), ['Beta'])
+
+  eq(ids(filterPosts(posts, { stickyOnly: true })), ['Gamma'], 'the pinned filter keeps only pinned posts')
+
+  // Two tags widen the list: a post matches when it carries *either*.
+  eq(
+    ids(filterPosts(posts, { tags: ['english', 'shared'] })),
+    ['Alpha', 'Beta', 'Gamma'],
+    'tag filters must OR, not AND',
+  )
+  eq(ids(filterPosts(posts, { tags: ['english'] })), ['Alpha', 'Beta'])
+
+  // Criteria combine, and the AND is between the *groups*.
+  eq(ids(filterPosts(posts, { query: 'alpha', stickyOnly: true })), [])
+  eq(ids(filterPosts(posts, { query: 'gamma', tags: ['shared'], stickyOnly: true })), ['Gamma'])
+})
+
+test('the tag chips are counted from the list being filtered', () => {
+  const posts = [
+    { tags: ['shared', 'english'] },
+    { tags: ['english'] },
+    { tags: ['shared'] },
+  ]
+
+  // Sorted by name so the chips do not move when a count changes.
+  eq(countTags(posts), [
+    { name: 'english', count: 2 },
+    { name: 'shared', count: 2 },
+  ])
+
+  // A post without tags contributes nothing and does not throw.
+  eq(countTags([{}, { tags: ['a'] }]), [{ name: 'a', count: 1 }])
+  eq(countTags([]), [])
 })
 
 for (const [name, fn] of cases) {

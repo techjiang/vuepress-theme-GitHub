@@ -228,7 +228,19 @@ lastUpdated: false
 | `prismjs` | 关闭（除非显式启用） | `@vuepress/plugin-prismjs` |
 | `seo` | 有 hostname 时 | `@vuepress/plugin-seo` |
 | `shiki` | 启用 | `@vuepress/plugin-shiki` |
-| `sitemap` | 有 hostname 时 | `@vuepress/plugin-sitemap` |
+| `sitemap` | 有 hostname 时 | `@vuepress/plugin-sitemap`（生成页的 `<lastmod>` 由主题兜底，见下） |
+
+<WNote type="tip" title="sitemap 的 lastmod 是怎么来的">
+  文件页的 `<lastmod>` 来自 `@vuepress/plugin-git`；但插件对 `filePathRelative` 为空的
+  页面直接跳过，而主题**生成**的博客页（列表、每个标签页、归档、分页）没有对应文件，
+  默认情况下它们会**完全没有 `<lastmod>`** —— 而这些恰好是文章一有变动就该被重新抓取的
+  URL。
+
+  主题因此给 sitemap 传了一个 `modifyTimeGetter`：生成页取**它所聚合文章里最新那一篇的
+  日期**。标签页之间因此各不相同，值也稳定（不像构建时间，每次构建都变）。
+
+  传了自己的 `modifyTimeGetter` 就会完整覆盖主题的兜底。
+</WNote>
 
 <WNote type="warning" title="两个高亮器只会启用一个">
   代码高亮器**互斥**，主题只注册其中一个：

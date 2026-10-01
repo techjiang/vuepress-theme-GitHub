@@ -126,7 +126,12 @@
 }
 
 .github-navbar-dropdown-link {
-  display: block;
+  // `flex` rather than `block`: the current-language check mark is a leading
+  // icon, and it has to line up with the label instead of sitting on its own
+  // line. The icon is only present on the active entry.
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 10px;
   border-radius: 6px;
   color: var(--github-fg-default);
@@ -141,6 +146,15 @@
     color: var(--github-accent-fg);
     font-weight: 600;
   }
+}
+
+// Keeps the labels of the entries aligned whether or not they carry the mark.
+.github-navbar-dropdown-check {
+  flex: none;
+}
+
+.github-navbar-dropdown-link:not(.active) {
+  padding-left: 30px;
 }
 
 .github-repo-link {

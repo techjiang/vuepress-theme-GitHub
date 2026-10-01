@@ -1127,6 +1127,160 @@ await test('clicking a heading anchor copies the section permalink', async () =>
   await context.close()
 })
 
+await test('the listing filter narrows the list without reordering it', async () => {
+  const { page, context, problems } = await visit('/blog/')
+
+  const filter = page.locator('.github-post-filter')
+  await filter.waitFor({ state: 'visible' })
+
+  const titles = () => page.locator('.github-post-title').allTextContents()
+  const all = await titles()
+  assert.ok(all.length > 1, 'the fixture listing is too small to filter')
+
+  // The unfiltered view is *paginated* (the fixture uses 2 per page), while a
+  // filtered one is shown whole — so the comparison is against the full set,
+  // which is what the fixture's six posts are, not against page 1.
+  const input = filter.locator('.github-post-filter-input')
+  await input.fill('English')
+  await page.waitForTimeout(150)
+
+  const matched = await titles()
+  assert.ok(matched.length > 0, 'searching for a fixture word matched nothing')
+
+  // Every fixture post is titled `English …`, so the query matches them all and
+  // the useful assertion is that filtering drops the pager and shows the whole
+  // set — a superset of page 1, and never in a different order.
+  assert.ok(matched.length >= all.length, 'the filter hid posts it should have matched')
+  assert.deepEqual(
+    matched.slice(0, all.length),
+    all,
+    'the filter reordered the list',
+  )
+
+  // The count is announced, and it agrees with what is rendered.
+  const count = await filter.locator('.github-post-filter-count').textContent()
+  assert.match(count, new RegExp(String(matched.length)), `the count "${count}" disagrees with the list`)
+
+  // The query is mirrored into the URL, so a filtered listing is linkable.
+  assert.match(page.url(), /[?&]q=English/u, `the query was not mirrored: ${page.url()}`)
+
+  // Clearing restores the whole list.
+  await filter.locator('.github-post-filter-clear').click()
+  await page.waitForTimeout(100)
+  assert.deepEqual(await titles(), all, 'clearing the filter did not restore the list')
+  assert.ok(!/[?&]q=/u.test(page.url()), 'the query parameter survived the clear')
+
+  assert.deepEqual(problems, [], `the listing logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('a tag chip filters in place instead of navigating', async () => {
+  const { page, context } = await visit('/blog/')
+
+  const chips = page.locator('.github-tag-filter')
+  assert.ok(await chips.count(), 'the filter bar offered no tags')
+
+  const before = page.url()
+  await chips.first().click()
+  await page.waitForTimeout(100)
+
+  // The chip is a toggle for the listing, not a link to a tag page — the
+  // whole reason it is a `button` and not a `RouterLink`.
+  const path = new URL(page.url()).pathname
+  assert.equal(path, new URL(before).pathname, 'a tag chip navigated away')
+  assert.equal(await chips.first().getAttribute('aria-pressed'), 'true', 'the chip did not report its state')
+
+  const matched = await page.locator('.github-post-title').allTextContents()
+  const total = await page.locator('.github-post-filter-count').textContent()
+  assert.match(total, new RegExp(String(matched.length)))
+
+  // Selected tags are OR: adding a second one cannot shrink the list.
+  const chipCount = await chips.count()
+  if (chipCount > 1) {
+    await chips.nth(1).click()
+    await page.waitForTimeout(100)
+    const wider = await page.locator('.github-post-title').allTextContents()
+    assert.ok(
+      wider.length >= matched.length,
+      'a second tag narrowed the list, so the tags are ANDing',
+    )
+  }
+
+  await context.close()
+})
+
+await test('a filtered listing replaces the pager instead of showing empty pages', async () => {
+  // The fixture paginates at 2 posts, so a filter that matched one post per
+  // page used to leave a pager pointing at pages the filter makes empty.
+  const { page, context } = await visit('/blog/?q=shared')
+
+  await page.locator('.github-post-filter').waitFor({ state: 'visible' })
+  await page.waitForTimeout(100)
+
+  const titles = await page.locator('.github-post-title').allTextContents()
+  assert.ok(titles.length > 2, 'the filtered list is shorter than one page, nothing to assert')
+
+  assert.equal(await page.locator('.github-pagination').count(), 0, 'the pager stayed on a filtered list')
+  assert.ok(
+    !titles.some((title) => /zh|中文/u.test(title)),
+    'the filter leaked another locale into the listing',
+  )
+
+  await context.close()
+})
+
+await test('a post opens with a lead block that matches its card', async () => {
+  const { page, context, problems } = await visit('/posts/alpha.html')
+
+  const lead = page.locator('.github-post-lead')
+  await lead.waitFor({ state: 'visible' })
+
+  // The excerpt the listing showed is back, so opening a post does not lose the
+  // one piece of text that told the reader what it was about.
+  assert.equal(
+    (await lead.locator('.github-post-lead-excerpt').textContent()).trim(),
+    'The first English post.',
+  )
+  assert.ok(await lead.locator('.github-post-lead-tags .github-tag').count(), 'the lead has no tags')
+  assert.match(await lead.locator('.github-post-lead-meta').textContent(), /word/u)
+
+  // A docs page is not an article.
+  const docs = await visit('/guide/')
+  assert.equal(await docs.page.locator('.github-post-lead').count(), 0, 'a docs page grew a lead block')
+  await docs.context.close()
+
+  assert.deepEqual(problems, [], `the post logged: ${problems.join(' | ')}`)
+  await context.close()
+})
+
+await test('the language dropdown marks the locale the reader is in', async () => {
+  // The dropdown is client only (`ClientOnly` around the transition), so this
+  // cannot be asserted on the built HTML.
+  for (const [route, expected] of [['/', '/'], ['/zh/', '/zh/']]) {
+    const { page, context } = await visit(route)
+
+    await page.locator('.github-navbar-item button[aria-haspopup="true"]').last().click()
+    await page.waitForTimeout(150)
+
+    const links = page.locator('.github-navbar-dropdown-link')
+    const count = await links.count()
+    assert.ok(count > 1, `${route} rendered ${count} language links`)
+
+    const active = page.locator('.github-navbar-dropdown-link.active')
+    assert.equal(await active.count(), 1, `${route} marks a number of languages other than one`)
+
+    const href = await active.getAttribute('href')
+    assert.equal(
+      href,
+      expected,
+      `${route} marked ${href} instead of ${expected}`,
+    )
+    assert.equal(await active.getAttribute('aria-current'), 'true', 'the marked entry is not announced')
+
+    await context.close()
+  }
+})
+
 await browser.close()
 server.close()
 

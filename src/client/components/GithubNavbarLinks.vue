@@ -178,8 +178,23 @@ const linkState = computed(() =>
           >
             <RouterLink
               class="github-navbar-dropdown-link"
+              :class="{ active: item.active }"
               :to="item.link"
+              :aria-current="item.active ? 'true' : undefined"
             >
+              <svg
+                v-if="item.active"
+                class="github-navbar-dropdown-check"
+                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
+                />
+              </svg>
               {{ item.text }}
             </RouterLink>
           </li>

@@ -67,6 +67,26 @@ export const DEFAULT_LOCALE_DATA = {
     words: ':words words',
     sticky: 'Pinned',
     toc: 'On this page',
+    // Article lead: the summary block above a post's body. `false` (or a
+    // frontmatter `lead: false`) removes it.
+    lead: {
+      label: 'Summary',
+      // Shown when the post has no `excerpt` — the block is then just the
+      // metadata line, and this is what tells the reader what it is.
+      meta: ':minutes min read · :words words',
+    },
+    // Filter bar of a listing. `:count` is replaced with the number of matches.
+    filter: {
+      label: 'Filter posts',
+      search: 'Search posts',
+      searchPlaceholder: 'Search title, excerpt or tag',
+      tags: 'Tags',
+      stickyOnly: 'Pinned only',
+      clear: 'Clear filters',
+      // Shown after filtering. `:count` is the number of matching posts.
+      resultCount: ':count post(s)',
+      empty: 'No post matches the current filters.',
+    },
   },
 }
 

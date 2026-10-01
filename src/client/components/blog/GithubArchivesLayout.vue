@@ -62,6 +62,7 @@ const monthName = (month) => {
       >
         <h3 class="github-archive-month-title">
           {{ monthName(month.month) }}
+          <span class="github-archive-count">{{ month.count }}</span>
         </h3>
         <GithubListItemLayout :items="month.posts" />
       </div>

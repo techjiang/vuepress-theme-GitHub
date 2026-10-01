@@ -318,7 +318,7 @@ export const useArchives = () => {
         count: [...months.values()].reduce((total, list) => total + list.length, 0),
         months: [...months.entries()]
           .sort((a, b) => b[0] - a[0])
-          .map(([month, posts]) => ({ month, posts })),
+          .map(([month, posts]) => ({ month, posts, count: posts.length })),
       }))
   })
 }

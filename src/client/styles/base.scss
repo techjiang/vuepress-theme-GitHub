@@ -65,6 +65,24 @@ button {
   outline: none;
 }
 
+// Available to a screen reader, invisible on screen.
+//
+// `1px` and `clip` rather than `display: none` or `visibility: hidden`: those
+// remove the element from the accessibility tree as well, which would delete
+// the label they exist to provide. Not `clip-path` either — it is fine here but
+// `clip` is the version every engine implements the same way.
+.github-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .github-skip-link {
   position: absolute;
   top: -100px;

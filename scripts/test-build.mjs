@@ -49,6 +49,18 @@ const pageExists = (route) =>
   existsSync(resolve(dist, `${route.replace(/^\//u, '')}`)) ||
   existsSync(resolve(dist, `${route.replace(/^\//u, '').replace(/\/$/u, '')}.html`))
 
+/**
+ * Whether a route has a page of its own, as opposed to only being a folder.
+ *
+ * `pageExists` is deliberately loose (a directory counts, so a route whose file
+ * is `foo/README.md` is found by `foo/`), but the folder of a paginated listing
+ * is exactly the folder that must *not* count. This asks for the index file.
+ */
+const pageGenerated = (route) => {
+  const base = route.replace(/^\//u, '').replace(/\/$/u, '')
+  return existsSync(resolve(dist, base, 'index.html')) || existsSync(resolve(dist, `${base}.html`))
+}
+
 const postTitles = (html) =>
   [...html.matchAll(/class="github-post-title"[^>]*>\s*([^<]*?)\s*</gu)].map((m) => m[1])
 
@@ -596,6 +608,106 @@ test('a post links to related posts from its own locale only', () => {
     !/href="\/zh\/posts\//u.test(html),
     'the related block linked to a post of another locale',
   )
+})
+
+test('a paginated folder never becomes a page of its own', () => {
+  // The pagination routes are pages (`<listing>/page/2/`), and the folder
+  // holding them is *not* one. Two ancestors used to be filled in with a
+  // generated directory index anyway: `/blog/page/` and, once a tag listing
+  // paginated, `/blog/tags/<slug>/page/`. Neither is linked from anywhere, and
+  // both still reached the sitemap and the search index — a crawlable dead end
+  // that a search box would offer as a result.
+  for (const route of [
+    '/blog/page/',
+    '/blog/tags/shared/page/',
+    '/zh/blog/page/',
+    '/zh/blog/tags/shared/page/',
+  ]) {
+    assert.ok(!pageGenerated(route), `the pagination folder became a page: ${route}`)
+  }
+
+  // The pages either side of it are real and must stay: the guard is against
+  // the intermediate folder, not against the listing.
+  for (const route of ['/blog/', '/blog/page/2/', '/blog/tags/shared/', '/blog/tags/shared/page/2/']) {
+    assert.ok(pageExists(route), `a real listing went missing: ${route}`)
+  }
+
+  const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8')
+  assert.ok(!sitemap.includes('/blog/page/</loc>'), 'the phantom route is in the sitemap')
+  assert.ok(
+    !/\/page\/ <\/loc>|<\/page\/><\/loc>/u.test(sitemap),
+    'a pagination folder is still advertised in the sitemap',
+  )
+})
+
+test('every blog page carries a lastmod derived from its own posts', () => {
+  // `@vuepress/plugin-sitemap` defaults to `page.data.git.updatedTime`, and
+  // `@vuepress/plugin-git` skips a page whose `filePathRelative` is null. Every
+  // generated listing therefore shipped *without* a `<lastmod>` — the index,
+  // every tag page, the archives, the pagination — which are exactly the URLs
+  // that change when a post is added or edited.
+  const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8')
+
+  const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/gu)].map((match) => match[1])
+  const blogEntries = entries.filter((entry) => entry.includes('/blog/'))
+  assert.ok(blogEntries.length > 0, 'the sitemap has no blog entries')
+
+  for (const entry of blogEntries) {
+    const loc = /<loc>([^<]+)<\/loc>/u.exec(entry)[1]
+    assert.match(entry, /<lastmod>[^<]+<\/lastmod>/u, `no lastmod on ${loc}`)
+  }
+
+  // The value has to be the newest post of the listing, not the build time:
+  // a rebuild that changes nothing would otherwise tell every crawler to
+  // re-fetch the whole blog.
+  const lastmodOf = (path) => {
+    const entry = entries.find((candidate) => candidate.includes(`<loc>https://example.com${path}</loc>`))
+    assert.ok(entry, `no sitemap entry for ${path}`)
+    return /<lastmod>([^<]+)<\/lastmod>/u.exec(entry)[1]
+  }
+
+  // `/blog/tags/english/` lists a single post that no other fixture tag
+  // aggregates, so its date is its own — proof the value is per listing.
+  assert.equal(lastmodOf('/blog/'), lastmodOf('/blog/archives/'), 'the index and archives aggregate the same posts')
+  assert.notEqual(
+    lastmodOf('/blog/tags/english/'),
+    lastmodOf('/blog/'),
+    'a tag listing reused the site-wide newest post date',
+  )
+})
+
+test('a post opens with a lead block and a docs page does not', () => {
+  // The listing showed an excerpt and metadata; opening the post dropped both,
+  // so a reader could not tell whether this was the article they wanted without
+  // reading into it. The block brings them back, from the same build time
+  // numbers the card used, so the two views cannot disagree.
+  const post = readFileSync(resolve(dist, 'posts/alpha.html'), 'utf8')
+
+  assert.match(post, /github-post-lead/u, 'the post has no lead block')
+  assert.match(
+    post,
+    /github-post-lead-excerpt[^>]*>[\s\S]*?The first English post\./u,
+    'the lead does not carry the excerpt the card showed',
+  )
+  assert.match(post, /github-post-lead-meta/u, 'the lead carries no metadata line')
+  assert.match(post, /github-post-lead-tags/u, 'the lead carries no tags')
+
+  // The lead sits *above* the body, which is what makes it a lead.
+  const lead = post.indexOf('github-post-lead')
+  const body = post.indexOf('vp-content')
+  assert.ok(body === -1 || lead < body, 'the lead is rendered after the article body')
+
+  // An excerpt is optional, so a post without one must not lose the block's
+  // metadata — that is the only thing left to say about the article.
+  const gamma = readFileSync(resolve(dist, 'posts/gamma.html'), 'utf8')
+  assert.match(gamma, /github-post-lead/u, 'a post without an excerpt lost its lead block')
+  assert.ok(
+    !/github-post-lead-excerpt/u.test(gamma),
+    'an empty excerpt rendered an empty paragraph',
+  )
+
+  // A documentation page is not an article and must not grow one.
+  assert.ok(!page('/guide/').includes('github-post-lead'), 'a docs page grew a lead block')
 })
 
 console.log(`\n${passed}/${passed + failures.length} integration tests passed`)

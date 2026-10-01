@@ -1,5 +1,6 @@
 import { isPlainObject } from 'vuepress/shared'
-import { isPostPage, resolvePostsDir, toTimestamp } from './collectPosts.js'
+import { collectPosts, isPostPage, resolvePostsDir, toTimestamp } from './collectPosts.js'
+import { assignTagSlugs } from './slugify.js'
 import { activeHeaderLinksPlugin } from '@vuepress/plugin-active-header-links'
 import { autoFrontmatterPlugin } from '@vuepress/plugin-auto-frontmatter'
 import { catalogPlugin } from '@vuepress/plugin-catalog'
@@ -50,6 +51,186 @@ export const feedLocales = (localeOptions, feed) => {
       { ...configured, ...explicit?.[localePath] },
     ]),
   )
+}
+
+/**
+ * `<lastmod>` for a page, with a fallback for the pages the theme generates.
+ *
+ * `@vuepress/plugin-sitemap` defaults to `page.data.git.updatedTime`, which only
+ * exists for a page backed by a file: `@vuepress/plugin-git` bails out when
+ * `filePathRelative` is `null`, so every generated blog page — the index, each
+ * tag listing, the archives, the pagination — shipped **without a `<lastmod>`
+ * at all**. Those are precisely the URLs whose content changes whenever a post
+ * is added, edited or retagged, so the one signal a crawler uses to decide
+ * whether to re-fetch them was always missing.
+ *
+ * A generated listing has no commit of its own, but it does have a well defined
+ * modification time: the newest post it aggregates. `/blog/` changes when a new
+ * post appears, `/blog/tags/x/` when a post with that tag does, and so on. The
+ * date of that post is therefore used as the page's `<lastmod>`, which is both
+ * stable between builds (unlike the build time) and actually meaningful.
+ *
+ * A page that has no date of its own and aggregates nothing dated falls back to
+ * an empty string, which is what the plugin already does — no worse than before.
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ * @returns {(page: import('vuepress').Page, app: import('vuepress').App) => string}
+ */
+export const sitemapModifyTime = (localeOptions) => {
+  // Built once per app: the getter runs for every page and `collectPosts`
+  // walks the whole page list, so doing it inside the getter would turn an
+  // O(pages) pass into O(pages squared).
+  const cache = new WeakMap()
+
+  const entriesOf = (app) => {
+    if (cache.has(app)) return cache.get(app)
+
+    const byLocale = new Map()
+    buildEntries(localeOptions, app, byLocale)
+    cache.set(app, byLocale)
+
+    return byLocale
+  }
+
+  return (page, app) => {
+    const git = page.data?.git ?? {}
+    const gitTime = git.updatedTime ?? git.createdTime
+    if (gitTime) return new Date(gitTime).toISOString()
+
+    const entry = entriesOf(app).get(page.pathLocale ?? '/')
+    if (!entry) return ''
+
+    const newest = newestPostFor(page.path, entry)
+    return newest ? new Date(newest).toISOString() : ''
+  }
+}
+
+/**
+ * Collect the posts of every locale with a blog, for `sitemapModifyTime`.
+ *
+ * @param {Record<string, any>} localeOptions
+ * @param {import('vuepress').App} app
+ * @param {Map<string, any>} byLocale
+ */
+const buildEntries = (localeOptions, app, byLocale) => {
+  for (const [localePath, options] of Object.entries(localeOptions.locales ?? {})) {
+    if (!options.blog || options.blog === false) continue
+
+    const blog = options.blog
+    const posts = collectPosts(app, {
+      ...blog,
+      postsDir: resolvePostsDir(blog.postsDir ?? 'posts', localePath),
+    })
+
+    byLocale.set(localePath, {
+      posts,
+      // The slug map of the locale, so a tag listing can find its own posts by
+      // the same rule the folder name was derived from.
+      tagSlugs: assignTagSlugs([...new Set(posts.flatMap((post) => post.tags))]),
+      postsPath: `${String(blog.postsPath ?? '/blog/').replace(/\/$/u, '')}/`,
+      tagsPath: `${String(blog.tagsPath ?? '/blog/tags/').replace(/\/$/u, '')}/`,
+      archivesPath: `${String(blog.archivesPath ?? '/blog/archives/').replace(/\/$/u, '')}/`,
+    })
+  }
+}
+
+/**
+ * Timestamp of the newest post a generated listing aggregates, or `0`.
+ *
+ * The listing routes are derived from the same options `createBlogPages` used,
+ * so the two agree on what `/blog/tags/x/` means. A paginated listing
+ * (`/blog/page/2/`) and a tag listing both report the newest post of the whole
+ * set they belong to, because that is what would change the page — a new post
+ * shifts posts across pagination boundaries too.
+ *
+ * @param {string} path route of the page
+ * @param {{ posts: any[], tagSlugs: Map<string, string>, postsPath: string, tagsPath: string, archivesPath: string }} entry
+ */
+export const newestPostFor = (path, entry) => {
+  const { posts, tagSlugs, postsPath, tagsPath, archivesPath } = entry
+
+  const dates = (list) => list.reduce((newest, post) => Math.max(newest, post.date ?? 0), 0)
+
+  if (path === postsPath || path.startsWith(`${postsPath}page/`)) return dates(posts)
+  if (path === archivesPath) return dates(posts)
+
+  if (path === tagsPath || path.startsWith(tagsPath)) {
+    const slug = path
+      .slice(tagsPath.length)
+      .replace(/page\/\d+\/?$/u, '')
+      .replace(/\/$/u, '')
+    if (!slug) return dates(posts)
+
+    return dates(posts.filter((post) => post.tags.some((tag) => tagSlugs.get(tag) === slug)))
+  }
+
+  // A post itself: its own date, so an edited article is re-crawled.
+  const post = posts.find((candidate) => candidate.path === path)
+  return post ? post.date ?? 0 : 0
+}
+
+/**
+ * Directories `@vuepress/plugin-catalog` must not turn into a directory index.
+ *
+ * The plugin walks every page path, strips one segment at a time, and creates a
+ * catalog page for each ancestor folder it does not already find. Two of those
+ * ancestors belong to the theme:
+ *
+ * - the posts folder, whose listing is the blog index;
+ * - `<blog>/page/`, which only exists as the parent of `<blog>/page/2/`. The
+ *   theme generates those pagination routes as *pages*, and the plugin then
+ *   sees the intermediate folder as a missing directory index and creates a
+ *   real `/blog/page/` route. Nothing links to it, it never was intended, and
+ *   it still reached the sitemap and the search index — a crawlable dead end
+ *   that a search box would offer as a result.
+ *
+ * Both spellings are excluded per locale, because a locale may move its blog
+ * (`blog.postsPath`) and its posts (`blog.postsDir`).
+ *
+ * @param {Record<string, any>} localeOptions resolved locale options
+ * @param {unknown} explicit the caller's own `exclude` entries
+ * @returns {(string | RegExp)[]}
+ */
+/** Escape a string used as a literal inside a `RegExp` source. */
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+
+export const catalogExclude = (localeOptions, explicit) => {
+  const exclude = (Array.isArray(explicit) ? explicit : []).flatMap((value) =>
+    value === false ? [] : [value],
+  )
+
+  for (const [localePath, options] of Object.entries(localeOptions.locales ?? {})) {
+    const blog = options.blog
+    if (!blog || blog === false) continue
+
+    // `postsDir` is relative to the locale folder (`posts` under `/zh/` means
+    // `zh/posts/`), so it is resolved the same way `collectPosts` resolves it.
+    const dir = resolvePostsDir(blog.postsDir ?? 'posts', localePath)
+    exclude.push(new RegExp(`^/${dir}/?$`, 'u'))
+
+    // The intermediate folder of the pagination routes. A paginated listing
+    // page 2 lives at `<listing>/page/2/`, so the parent `<listing>/page/` looks
+    // like a missing directory index to the plugin — the same phantom route the
+    // plain index used to get, one segment deeper. It is created for both the
+    // blog index (`<postsPath>page/`) and every tag listing
+    // (`<tagsPath><slug>/page/`).
+    //
+    // Both `postsPath` and `tagsPath` are already site absolute routes
+    // (`/zh/blog/`), so the locale must not be prefixed again.
+    if (blog.pagination !== false) {
+      for (const base of [blog.postsPath ?? '/blog/', blog.tagsPath ?? '/blog/tags/']) {
+        const path = `/${String(base).replace(/^\//u, '').replace(/\/$/u, '')}/`
+        // `[^/]+` is one tag slug: `/blog/tags/<slug>/page/`.
+        exclude.push(
+          base === (blog.tagsPath ?? '/blog/tags/')
+            ? new RegExp(`^${escapeRegExp(path)}[^/]+/page/?$`, 'u')
+            : new RegExp(`^${escapeRegExp(path)}page/?$`, 'u'),
+        )
+      }
+    }
+  }
+
+  return exclude
 }
 
 /**
@@ -214,21 +395,24 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
   // own button, forward to the client through the locale options.
 
   if (themePlugins.catalog !== false) {
-    const postsDir = localeOptions.blog?.postsDir ?? 'posts'
+    const { exclude: catalogExcludeOption, locales: catalogLocales, ...catalog } =
+      asOptions(themePlugins.catalog)
 
     plugins.push(
       catalogPlugin({
         level: 2,
         index: true,
         frontmatter: () => ({ index: false }),
-        // A directory index for the posts folder would compete with the blog
-        // listing, so it is excluded by default.
-        exclude: [new RegExp(`^/${postsDir}/?$`, 'u')],
+        ...catalog,
+        // Merged, not spread last: the theme's own exclusions have to survive a
+        // caller that passes `exclude`. See `catalogExclude` for why the blog
+        // folders are in there.
+        exclude: catalogExclude(localeOptions, catalogExcludeOption),
         locales: {
           '/': { title: 'Catalog', empty: 'No pages found' },
           '/zh/': { title: '目录', empty: '没有找到页面' },
+          ...catalogLocales,
         },
-        ...asOptions(themePlugins.catalog),
       }),
     )
   }
@@ -348,7 +532,18 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
   }
 
   if (themePlugins.sitemap !== false && hostname) {
-    plugins.push(sitemapPlugin({ hostname, ...asOptions(themePlugins.sitemap) }))
+    const sitemap = asOptions(themePlugins.sitemap)
+
+    plugins.push(
+      sitemapPlugin({
+        hostname,
+        ...sitemap,
+        // Only defaulted, never forced: a site that supplies its own
+        // `modifyTimeGetter` keeps it, and gets the theme's fallback for the
+        // generated blog pages out of the way.
+        modifyTimeGetter: sitemap.modifyTimeGetter ?? sitemapModifyTime(localeOptions),
+      }),
+    )
   }
 
   if (search !== false) {
