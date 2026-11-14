@@ -1,6 +1,6 @@
 {
   "name": "vuepress-theme-github",
-  "version": "2.0.0",
+  "version": "2.5.0",
   "description": "一个仿 GitHub 风格的 VuePress 2 主题：文档站、博客与组件库，基于 GitHub Primer 构建，完全独立实现。",
   "keywords": [
     "vuepress",
@@ -87,11 +87,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub.git"
+    "url": "git+https://github.com/techjiang/vuepress-theme-GitHub.git"
   },
-  "homepage": "https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub",
+  "homepage": "https://github.com/techjiang/vuepress-theme-GitHub#readme",
   "bugs": {
-    "url": "https://cnb.cool/asoe/TechSauce/vuepress-theme-GitHub/-/issues"
+    "url": "https://github.com/techjiang/vuepress-theme-GitHub/issues"
   },
   "author": "cosc"
 }

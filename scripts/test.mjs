@@ -7,7 +7,7 @@
  * Run with `npm test`.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { slugify } from '../src/node/utils/slugify.js'
 import {
   collidesWith,
@@ -352,6 +352,22 @@ test('the published tarball ships every file the install scripts need', () => {
   ok(referenced.length > 0, 'expected postinstall to reference something under scripts/')
   for (const file of referenced) {
     ok(covers(file), `${file} runs on install/build but is not listed in package.json "files"`)
+  }
+})
+
+test('the entry points the manifest advertises exist in the source tree', () => {
+  // `types` pointed at `lib/node/index.d.ts` while no such file was ever written,
+  // so a TypeScript consumer got "could not find a declaration file" for a package
+  // that claimed to ship types. `lib/` is a copy of `src/`, so checking `src/` is
+  // checking the published layout.
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const entry = (target) => new URL(`../src/${target.replace(/^\.\/lib\//u, '')}`, import.meta.url)
+
+  ok(existsSync(entry(manifest.main)), `main points nowhere: ${manifest.main}`)
+  ok(existsSync(entry(manifest.types)), `types points nowhere: ${manifest.types}`)
+  for (const [name, target] of Object.entries(manifest.exports ?? {})) {
+    if (target.includes('*') || !target.endsWith('.js') && !target.endsWith('.d.ts')) continue
+    ok(existsSync(entry(target)), `exports["${name}"] points nowhere: ${target}`)
   }
 })
 

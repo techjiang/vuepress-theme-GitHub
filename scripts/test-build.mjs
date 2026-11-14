@@ -548,6 +548,19 @@ test('generated blog pages carry seo tags, not just the markdown ones', () => {
   }
 })
 
+test('the landing page has an og:title, even though markdown gives it none', () => {
+  // A `home: true` page has no markdown heading — its title lives in
+  // `hero.name` — so the seo plugin found an empty `page.title` and dropped
+  // `og:title` entirely. Every shared link to a site root previewed with no
+  // title at all, and no test noticed because the landing page was the one page
+  // nobody thought to check.
+  const html = page('/')
+  const title = html.match(/<meta property="og:title" content="([^"]*)"/u)?.[1]
+
+  assert.ok(title, 'the landing page has no og:title')
+  assert.match(html, /application\/ld\+json/u, 'the landing page has no JSON-LD')
+})
+
 test('the feed carries posts, not the whole documentation site', () => {
   // The plugin's default filter is "every page that is not the landing page",
   // so a subscriber got the entire guide tree in reverse commit order.

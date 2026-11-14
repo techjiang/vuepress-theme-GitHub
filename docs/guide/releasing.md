@@ -32,9 +32,9 @@
 ```bash
 npm ci
 npm run lint          # 0 error（4 条 v-html warning 是既有基线）
-npm test              # 纯函数单测（当前 28）
-npm run test:build    # 构建 fixture 站点并断言产物（当前 31）
-npm run test:browser  # 需要先 npx playwright install chromium（当前 30）
+npm test              # 纯函数单测（当前 41）
+npm run test:build    # 构建 fixture 站点并断言产物（当前 40）
+npm run test:browser  # 需要先 npx playwright install chromium（当前 34）
 ```
 
 再确认文档站能构建：

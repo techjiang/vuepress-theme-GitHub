@@ -3,7 +3,7 @@
   <h1>vuepress-theme-GitHub</h1>
   <p>一个仿 GitHub 风格的 VuePress 2 主题 —— 文档站、博客与组件库，完全独立实现</p>
   <p>
-    <img src="https://img.shields.io/badge/version-2.0.0-cb3837" alt="version" />
+    <img src="https://img.shields.io/badge/version-2.5.0-cb3837" alt="version" />
     <img src="https://img.shields.io/badge/node-%3E%3D22.11.0-3fb950" alt="node" />
     <img src="https://img.shields.io/badge/vuepress-2.0.0--rc.31-0969da" alt="vuepress" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license" /></a>
@@ -81,12 +81,27 @@ scripts/                          构建、清理，以及三套测试
 ## 安装
 
 ```bash
-npm install vuepress@2.0.0-rc.31 vuepress-theme-github
+# Node.js >= 22.18.0（构建），包管理器 npm / pnpm / yarn 皆可
+npm i -D vuepress@2.0.0-rc.31 vue vuepress-theme-github @vuepress/bundler-vite@2.0.0-rc.31
 ```
 
-> `vuepress` 是 peerDependency。主题针对 `2.0.0-rc.31` 测试，该版本自身要求
-> **Node.js >= 22.18.0** —— 与主题 `engines` 声明的下限一致，所以构建镜像请固定在
-> Node 22（或更新）。
+`vuepress` 与 `vue` 是 peerDependency —— 由你的站点安装，主题不替你锁版本。
+`@vuepress/bundler-vite` 也是站点自己装的：用哪个打包器是站点的选择，主题不依赖具体
+实现。用 pnpm 时 `vue` 必须显式安装（严格模式下 peer 不会自动提升）；用 Yarn 2+ 时在
+`.yarnrc.yml` 里设 `nodeLinker: node-modules`。
+
+```bash
+npm run docs:dev      # 启动 dev server
+npm run docs:build    # 产物在 docs/.vuepress/dist
+npm i -D vuepress-theme-github@latest   # 升级主题
+```
+
+完整走查（目录创建、`.gitignore`、目录结构、版本兼容性）见
+[安装与使用](./docs/guide/getting-started.md)。
+
+> 主题针对 `vuepress@2.0.0-rc.31` 测试，该版本自身要求 **Node.js >= 22.18.0**。主题
+> `engines` 声明 `22.11.0` 是为了覆盖 EdgeOne Makers 这类预装 Node 偏低的托管环境，
+> 本地与 CI 请用 Node 22.18 或更新。
 
 ## 使用
 
@@ -249,7 +264,7 @@ npm test             # 纯函数单测
 npm run test:build   # 构建 fixture 站点并断言产物
 npm run test:browser # 在 Chromium 中实跑构建产物
 npm run test:all     # 以上四层按序全跑
-                     # 当前：单元 28 / 集成 31 / 浏览器 30
+                     # 当前：单元 41 / 集成 40 / 浏览器 34
 npm run docs:dev     # 构建主题，然后启动文档站 dev server
 npm run docs:build   # 构建主题，然后构建文档站
 ```
@@ -351,7 +366,7 @@ theme: githubTheme({
 | 页面 | 内容 |
 | --- | --- |
 | [指南](./docs/guide/README.md) | 总览与架构 |
-| [快速开始](./docs/guide/getting-started.md) | 安装与配置 |
+| [安装与使用](./docs/guide/getting-started.md) | 环境要求、安装、配置与版本兼容 |
 | [使用文档](./docs/guide/usage.md) | 从第一页到成品站点的完整走查 |
 
 **参考**

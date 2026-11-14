@@ -526,6 +526,15 @@ export const resolveThemePlugins = ({ hostname, themePlugins = {}, ...localeOpti
         // through a mirror) is otherwise indexed twice. The canonical URL is the
         // deployed one, which is exactly what `hostname` names.
         canonical: (page) => `${String(hostname).replace(/\/$/u, '')}${page.path}`,
+        // A landing page has no markdown title — it is a `home: true` frontmatter
+        // block whose heading is `hero.name`. The plugin reads `page.title`, gets
+        // nothing, and skips `og:title` entirely, so every shared link to the
+        // site root previewed without a title. The fallback follows the same
+        // order the `<title>` tag uses: frontmatter title, hero name, site title.
+        ogp: (ogp, page, app) => ({
+          ...ogp,
+          'og:title': ogp['og:title'] || page.title || page.frontmatter?.hero?.name || app.siteData.title,
+        }),
         ...asOptions(themePlugins.seo),
       }),
     )

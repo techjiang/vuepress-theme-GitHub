@@ -16,7 +16,7 @@
 
 ## 章节
 
-- [快速开始](/guide/getting-started.md) —— 安装并接上主题
+- [安装与使用](/guide/getting-started.md) —— 环境要求、安装、配置到跑起来
 - [使用文档](/guide/usage.md) —— 从第一页到成品站点的完整走查
 - [配置参考](/guide/configuration.md) —— 主题理解的每一个选项
 - [博客](/guide/blog.md) —— 文章如何变成列表、标签与归档

@@ -5,6 +5,49 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.5.0] - 2026-11-14
+
+首个**正式对外发布**的版本（之前只存在于 Git 仓库里，npm 上从来没有过这个包）。因此这一
+版的另一半工作不在代码里，而在「一个陌生人从 npm 装它，能不能装成功、跑起来」。
+
+### 新增
+
+- **正式发布到 npm**。`vuepress-theme-github@2.5.0` 已上架，`npm i -D vuepress-theme-github`
+  即可安装。`publishConfig.access` 为 `public`，`prepublishOnly` 会在发包前重建 `lib/`。
+- **补上 `types` 声明文件**。`package.json` 一直写着 `"types": "./lib/node/index.d.ts"`，
+  但那个文件从没被写出来过 —— TypeScript 消费者拿到的是一个「声明了类型却没有类型文件」
+  的包，编辑器里所有主题选项都是 `any`（或者干脆报找不到声明）。现在 `src/node/index.d.ts`
+  真正声明了 options 面并随 `lib/` 一起发布，`scripts/test.mjs` 新增一条单测：`main`、
+  `types` 与 `exports` 里每一条具体路径都必须指向存在的文件 —— 下次再漏就是红的。
+- **安装文档重写**，对齐 [Plume](https://theme-plume.vuejs.press/guide/usage/) 与
+  [Reco](https://theme-reco.vuejs.press/docs/guide/getting-started.html) 的组织方式：
+  环境要求 → 创建目录 → 装 VuePress 与打包工具 → 装主题 → 构建脚本 → `.gitignore` →
+  配置 → 首页 → 启动 → 目录结构 → 版本兼容表 → Git 安装 → 更新。
+  `pnpm` 要显式装 `vue`、Yarn 2+ 要设 `nodeLinker: node-modules` 这两条容易踩的坑写在
+  安装步骤里，不再只藏在正文。
+- **`package.json` 的 `repository` / `homepage` / `bugs` 指向 GitHub**。此前指向 CNB，
+  从 npm 页面点「Repository」会跳到一个陌生人没有权限的仓库。
+
+### 变更
+
+- 版本号 `2.0.0` → `2.5.0`，`package-lock.json` 对齐（lockfile 与 `package.json` 版本
+  不一致会让依赖 lockfile 校验的宿主直接失败）。
+- README 安装段从「一行 `npm install`」改成**可直接粘贴的四件套**：
+  `vuepress` + `vue` + 主题 + `@vuepress/bundler-vite`，并说明后两者为什么也由站点装。
+- 版本徽章、`docs/guide/getting-started.md` 与 README 的 Node 版本口径统一：主题
+  `engines` 仍是 `>=22.11.0`（覆盖 EdgeOne Makers 预装上限），但对**使用者的建议**明确
+  写成 `>=22.18.0`，与 `vuepress@2.0.0-rc.31` 自身一致。
+
+### 修复
+
+- **首页从来没有 `og:title`**。`home: true` 的落地页没有 markdown 标题（标题是
+  `hero.name`），`@vuepress/plugin-seo` 读到空的 `page.title` 就把 `og:title` 整个丢掉
+  —— 站点的门面页分享出去没有标题，而所有断言都只查了生成页与文章页。现在主题给 seo
+  插件补了一个 `ogp` 回调，回退顺序与 `<title>` 一致：frontmatter `title` → `hero.name`
+  → 站点标题。
+- `docs/guide/getting-started.md` 的安装命令漏了 `vue` 与 `@vuepress/bundler-vite`，
+  照抄会得到 `Could not find a bundler`。
+
 ## [2.0.0] - 2026-10-01
 
 首个大版本。这一版的主线是「列表能不能用」与「产物能不能被正确抓取」：前者补上了读者真正
