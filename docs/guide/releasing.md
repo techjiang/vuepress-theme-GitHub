@@ -146,6 +146,28 @@ npm publish           # publishConfig.access 已设为 public
 
 `prepublishOnly` 会在发布前跑 `clean` + `build`，所以不需要手工准备 `lib/`。
 
+### 令牌没有 bypass 2FA 时走暂存发布
+
+npm 正在收紧「令牌直发」：Granular Access Token 不勾 **Bypass 2FA** 时，`npm publish`
+会直接 403。这时改用暂存发布（staged publishing），把 2FA 那一下留给人来点：
+
+```bash
+npm stage publish --access public      # 不需要 2FA
+npm stage list                         # 看 id 与 status（validating → staged）
+npm stage view <stage-id>
+npm stage approve <stage-id>           # 这一步要 2FA：CLI 输入 OTP，或去网页点 Approve
+```
+
+暂存发布对新包也适用：上传时会先占一个 `0.0.0-stage` 的占位版本，`approve` 之后正式
+版本才落到 `latest`。也就是说 **`stage publish` 返回成功 ≠ 包已可安装**，必须确认
+status 到了 `staged` 并且已 approve。
+
+需要 npm CLI ≥ 11.15 与 Node ≥ 22.14。
+
+> 组织 scope 不改变这条规则：发布权跟包走，不跟组织成员身份走。想彻底摆脱长期令牌，
+> 就在包的 Settings → Trusted publishing 里配 OIDC（GitHub Actions / GitLab CI），
+> 由 CI 用短期凭据发布。
+
 ## 发布后
 
 - 确认 tag 对应的提交就是 `main` 上的发布提交（合并产生的提交容易错位）。
