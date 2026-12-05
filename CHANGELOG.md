@@ -12,8 +12,11 @@
 
 ### 新增
 
-- **正式发布到 npm**。`vuepress-theme-github@2.5.0` 已上架，`npm i -D vuepress-theme-github`
-  即可安装。`publishConfig.access` 为 `public`，`prepublishOnly` 会在发包前重建 `lib/`。
+- **面向 npm 正式发布**。产物已用 `npm pack` 装入全新站点验证可装可构建；
+  `publishConfig.access` 为 `public`，`prepublishOnly` 会在发包前重建 `lib/`，安装文档按
+  Plume / Reco 标准重写。发布到 registry 的最后一步需要账号的 2FA proof-of-presence：
+  若采用暂存发布，`npm stage approve` / `reject` 无论令牌是否勾了 bypass 2FA 都要求一次性
+  口令，须由维护者在本地完成，详见 `docs/guide/releasing.md`。
 - **补上 `types` 声明文件**。`package.json` 一直写着 `"types": "./lib/node/index.d.ts"`，
   但那个文件从没被写出来过 —— TypeScript 消费者拿到的是一个「声明了类型却没有类型文件」
   的包，编辑器里所有主题选项都是 `any`（或者干脆报找不到声明）。现在 `src/node/index.d.ts`
